@@ -35,6 +35,7 @@ import static org.lwjgl.glfw.GLFW.*;
  *   (+1 px of height on Windows, see applyBorderless), but it REMAINS a
  *   window (glfwSetWindowMonitor with monitor=NULL). Windows never changes
  *   the physical display mode, so there are no scaling/HDR conflicts.
+ *   On macOS the menu bar and the Dock are hidden meanwhile (MacMenuBar).
  * - FULLSCREEN: real EXCLUSIVE fullscreen, same as vanilla
  *   (glfwSetWindowMonitor with an actual monitor handle), at the
  *   Fullscreen Resolution picked in the video settings, or the desktop's.
@@ -273,6 +274,7 @@ public final class BorderlessHandler {
     }
 
     private static boolean applyWindowed(long handle) {
+        MacMenuBar.restore();
         glfwSetWindowAttrib(handle, GLFW_DECORATED, GLFW_TRUE);
         if (hasSavedWindowedState) {
             glfwSetWindowMonitor(handle, 0L, savedX, savedY, savedWidth, savedHeight, GLFW_DONT_CARE);
@@ -335,6 +337,11 @@ public final class BorderlessHandler {
         // would just be lost below the screen (hasHiddenBottomRow keeps
         // the frame aligned on Windows alone).
         int extraRow = Util.getPlatform() == Util.OS.WINDOWS ? 1 : 0;
+
+        // On macOS the menu bar and the Dock are drawn over every normal
+        // window, this one included. Hidden before the window is placed,
+        // so it is not put below the menu bar.
+        MacMenuBar.hide();
         glfwSetWindowMonitor(handle, 0L, monitorX[0], monitorY[0],
                 vidMode.width(), vidMode.height() + extraRow, GLFW_DONT_CARE);
         return true;
@@ -357,6 +364,9 @@ public final class BorderlessHandler {
         // lacks, falls back to the desktop's.
         VideoMode videoMode = desktopMonitor(window, monitor, alreadyExclusive)
                 .getPreferredVidMode(window.getPreferredFullscreenVideoMode());
+
+        // GLFW raises an exclusive window above the menu bar on its own.
+        MacMenuBar.restore();
 
         // Real exclusive fullscreen: an actual monitor handle is passed.
         // Decoration does not matter here, GLFW ignores it in exclusive mode.
