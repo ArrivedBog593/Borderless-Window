@@ -43,8 +43,17 @@ configurations {
 
 artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+    commonResources file('src/main/resources')
+    // The Mixin config made from src/main/templates (multiloader-common.gradle):
+    // builtBy, so the loaders' processResources runs the task first.
+    commonResources(tasks.named('generateModMetadata').map { it.destinationDir }) {
+        builtBy('generateModMetadata')
+    }
 }
+
+// Regenerates the Mixin config on every IDE sync, as neoforge/ does its
+// neoforge.mods.toml.
+neoForge.ideSyncTask tasks.named('generateModMetadata')
 
 // The mcgradleconventions loader attribute, as in the MultiLoader template:
 // tells which loader each variant and classpath is for, so Gradle never
