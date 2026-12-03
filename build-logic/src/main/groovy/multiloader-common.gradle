@@ -16,6 +16,43 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
 
+// Fills ${...} in the module's templates (src/main/templates: the Mixin
+// configs, and each loader's metadata file) into a generated resources
+// folder. The Mixin configs are templates for their compatibilityLevel,
+// JAVA_${java_version}: Mixin reads it when the game loads, as the Java the
+// mixin classes are written for, so it follows the Java the mod is
+// compiled for on its own. A task of its own rather than a filter on
+// processResources: IntelliJ cannot model resource filtering, and warns
+// about it, but sees a generated folder as plain resources. Only
+// properties this branch defines are offered, so a typo in a template
+// fails the build instead of silently expanding to nothing.
+def expandProps = ['mod_id', 'mod_name', 'mod_version', 'mod_license', 'mod_authors',
+                   'mod_description', 'minecraft_version', 'minecraft_version_range',
+                   'neo_version', 'neo_version_range', 'loader_version_range',
+                   'fabric_loader_requirement', 'java_version']
+        .findAll { project.hasProperty(it) }
+        .collectEntries { [(it): project.property(it)] }
+
+// The values go into the metadata as they are, unescaped: a double quote or
+// backslash would break fabric.mod.json, and ''' would end the description
+// in neoforge.mods.toml. Failing here beats a jar that will not load.
+expandProps.each { key, value ->
+    def text = value.toString()
+    if (text.contains('"') || text.contains('\\') || text.contains("'''")) {
+        throw new GradleException("${key} in gradle.properties contains \", \\ or ''', " +
+                'which the mod metadata files cannot hold unescaped.')
+    }
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    inputs.properties(expandProps)
+    expand expandProps
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+
+sourceSets.main.resources.srcDir(generateModMetadata)
+
 // What Loom (fabric/) generates locally: the Minecraft jar
 // (net.minecraft:minecraft-merged-<hash>) and, on 1.21.x, the layered
 // mappings (loom:mappings) and the remapped mods (remapped.*). Gradle asks
