@@ -1,11 +1,13 @@
 package com.github.arrivedbog593.borderlesswindow.mixin;
 
+import com.github.arrivedbog593.borderlesswindow.fps.FpsOverlayState;
 import com.github.arrivedbog593.borderlesswindow.fps.IdleFpsState;
 import com.github.arrivedbog593.borderlesswindow.general.BorderlessHandler;
 import com.mojang.blaze3d.platform.Window;
 import com.github.arrivedbog593.borderlesswindow.fps.MinimizedRenderState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedFpsState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedVolumeState;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -22,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * UnfocusedFpsState) or after a stretch with no input (see IdleFpsState),
  * skips drawing while it is minimized (see
  * MinimizedRenderState), and re-applies the volume when the focus changes
- * (see UnfocusedVolumeState).
+ * (see UnfocusedVolumeState). Also keeps GPU utilization measured for
+ * the FPS overlay (see FpsOverlayState.isGpuMeasured).
  * <p>
  * getFramerateLimit() is the single place runTick asks for the cap, right
  * after updateDisplay(): anything under 260 is handed to
@@ -87,6 +90,21 @@ public abstract class MinecraftMixin {
     private boolean borderlesswindow$skipRenderWhenMinimized(GameRenderer renderer,
                                                              DeltaTracker deltaTracker, boolean renderLevel) {
         return !MinimizedRenderState.shouldSkipRendering();
+    }
+
+    /**
+     * Vanilla measures GPU utilization (a GPU timer query around the
+     * frame) only while the F3 screen is open, since only F3 shows it,
+     * and otherwise leaves Minecraft.getGpuUtilization() at 0. The FPS
+     * overlay hides itself under F3, so with "Show GPU" on this keeps the
+     * measurement going without it. This showDebugScreen() call is the
+     * only one in runTick: it decides that and nothing else.
+     */
+    @ModifyExpressionValue(method = "runTick",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/components/DebugScreenOverlay;showDebugScreen()Z"))
+    private boolean borderlesswindow$measureGpuForOverlay(boolean showDebugScreen) {
+        return showDebugScreen || FpsOverlayState.isGpuMeasured();
     }
 
     /**

@@ -24,6 +24,7 @@ import com.github.arrivedbog593.borderlesswindow.general.HudState;
 import com.github.arrivedbog593.borderlesswindow.general.LanguageState;
 import com.github.arrivedbog593.borderlesswindow.general.ScreenMode;
 import com.github.arrivedbog593.borderlesswindow.general.ToastState;
+import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
@@ -74,6 +75,12 @@ public final class ScreenModeStorage {
 
     private FpsOverlayPosition pendingFpsOverlayPosition = FpsOverlayState.getPosition();
     private boolean fpsOverlayPositionDirty = false;
+
+    private boolean pendingFpsOverlayMemory = FpsOverlayState.isMemoryEnabled();
+    private boolean fpsOverlayMemoryDirty = false;
+
+    private boolean pendingFpsOverlayGpu = FpsOverlayState.isGpuEnabled();
+    private boolean fpsOverlayGpuDirty = false;
 
     private int pendingUnfocusedFpsLimit = UnfocusedFpsState.getLimit();
     private boolean unfocusedFpsLimitDirty = false;
@@ -205,6 +212,9 @@ public final class ScreenModeStorage {
     private boolean pendingWeather = SkyState.isWeatherEnabled();
     private boolean weatherDirty = false;
 
+    private BeaconBeamMode pendingBeaconBeam = SkyState.getBeaconBeamMode();
+    private boolean beaconBeamDirty = false;
+
     private boolean pendingHeldItemName = HudState.isHeldItemNameEnabled();
     private boolean heldItemNameDirty = false;
 
@@ -295,6 +305,24 @@ public final class ScreenModeStorage {
     public void setFpsOverlayPosition(FpsOverlayPosition position) {
         this.pendingFpsOverlayPosition = position;
         this.fpsOverlayPositionDirty = true;
+    }
+
+    public boolean getFpsOverlayMemory() {
+        return FpsOverlayState.isMemoryEnabled();
+    }
+
+    public void setFpsOverlayMemory(boolean enabled) {
+        this.pendingFpsOverlayMemory = enabled;
+        this.fpsOverlayMemoryDirty = true;
+    }
+
+    public boolean getFpsOverlayGpu() {
+        return FpsOverlayState.isGpuEnabled();
+    }
+
+    public void setFpsOverlayGpu(boolean enabled) {
+        this.pendingFpsOverlayGpu = enabled;
+        this.fpsOverlayGpuDirty = true;
     }
 
     /** In slider positions: see UnfocusedFpsState.OFF_SLOT. */
@@ -635,6 +663,15 @@ public final class ScreenModeStorage {
         this.weatherDirty = true;
     }
 
+    public BeaconBeamMode getBeaconBeam() {
+        return SkyState.getBeaconBeamMode();
+    }
+
+    public void setBeaconBeam(BeaconBeamMode mode) {
+        this.pendingBeaconBeam = mode;
+        this.beaconBeamDirty = true;
+    }
+
     public boolean getHeldItemName() {
         return HudState.isHeldItemNameEnabled();
     }
@@ -892,6 +929,16 @@ public final class ScreenModeStorage {
             this.fpsOverlayPositionDirty = false;
         }
 
+        if (this.fpsOverlayMemoryDirty) {
+            FpsOverlayState.setMemoryEnabled(this.pendingFpsOverlayMemory);
+            this.fpsOverlayMemoryDirty = false;
+        }
+
+        if (this.fpsOverlayGpuDirty) {
+            FpsOverlayState.setGpuEnabled(this.pendingFpsOverlayGpu);
+            this.fpsOverlayGpuDirty = false;
+        }
+
         if (this.unfocusedFpsLimitDirty) {
             UnfocusedFpsState.setLimit(UnfocusedFpsState.fromSlot(this.pendingUnfocusedFpsLimit));
             this.unfocusedFpsLimitDirty = false;
@@ -1109,6 +1156,11 @@ public final class ScreenModeStorage {
         if (this.weatherDirty) {
             SkyState.setWeatherEnabled(this.pendingWeather);
             this.weatherDirty = false;
+        }
+
+        if (this.beaconBeamDirty) {
+            SkyState.setBeaconBeamMode(this.pendingBeaconBeam);
+            this.beaconBeamDirty = false;
         }
 
         if (this.heldItemNameDirty) {

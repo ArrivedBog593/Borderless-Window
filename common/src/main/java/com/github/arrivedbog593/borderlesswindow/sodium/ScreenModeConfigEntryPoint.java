@@ -15,6 +15,7 @@ import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedFpsState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedVolumeState;
 import com.github.arrivedbog593.borderlesswindow.general.F11Mode;
 import com.github.arrivedbog593.borderlesswindow.general.ScreenMode;
+import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
@@ -324,6 +325,34 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
                                                         FpsOverlayMode.class) != FpsOverlayMode.OFF,
                                                 ResourceLocation.parse("borderlesswindow:fps_overlay_mode"))
                                 )
+                                // Memory and GPU, on a second line of the
+                                // overlay.
+                                .addOption(builder.createBooleanOption(
+                                                ResourceLocation.parse("borderlesswindow:fps_overlay_memory"))
+                                        .setName(Component.translatable("borderlesswindow.options.fps_overlay_memory.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.fps_overlay_memory.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setFpsOverlayMemory, this.storage::getFpsOverlayMemory)
+                                        .setDefaultValue(false)
+                                        .setEnabledProvider(
+                                                state -> state.readEnumOption(
+                                                        ResourceLocation.parse("borderlesswindow:fps_overlay_mode"),
+                                                        FpsOverlayMode.class) != FpsOverlayMode.OFF,
+                                                ResourceLocation.parse("borderlesswindow:fps_overlay_mode"))
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                ResourceLocation.parse("borderlesswindow:fps_overlay_gpu"))
+                                        .setName(Component.translatable("borderlesswindow.options.fps_overlay_gpu.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.fps_overlay_gpu.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setFpsOverlayGpu, this.storage::getFpsOverlayGpu)
+                                        .setDefaultValue(false)
+                                        .setEnabledProvider(
+                                                state -> state.readEnumOption(
+                                                        ResourceLocation.parse("borderlesswindow:fps_overlay_mode"),
+                                                        FpsOverlayMode.class) != FpsOverlayMode.OFF,
+                                                ResourceLocation.parse("borderlesswindow:fps_overlay_mode"))
+                                )
                         )
                         // Background. Vanilla 1.21.2+ covers the caps and
                         // the minimized behavior; see UnfocusedFpsState.
@@ -533,6 +562,17 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
                                         .setStorageHandler(this.storage::flush)
                                         .setBinding(this.storage::setWeather, this.storage::getWeather)
                                         .setDefaultValue(true)
+                                )
+                                // The beam crosses the sky. See BeaconBeamMode.
+                                .addOption(builder.createEnumOption(
+                                                ResourceLocation.parse("borderlesswindow:beacon_beam"),
+                                                BeaconBeamMode.class)
+                                        .setName(Component.translatable("borderlesswindow.options.beacon_beam.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.beacon_beam.tooltip"))
+                                        .setElementNameProvider(mode -> Component.translatable(mode.getTranslationKey()))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setBeaconBeam, this.storage::getBeaconBeam)
+                                        .setDefaultValue(BeaconBeamMode.NORMAL)
                                 )
                         )
                         // Screen overlays: drawn on top of the view.
