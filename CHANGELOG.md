@@ -6,6 +6,7 @@ English only.
 
 | Version | Notes                                               |
 |---------|-----------------------------------------------------|
+| 1.13.1  | [changelog-1.13.1.md](changelogs/changelog-1.13.1.md) |
 | 1.13.0  | [changelog-1.13.0.md](changelogs/changelog-1.13.0.md) |
 | 1.12.0  | [changelog-1.12.0.md](changelogs/changelog-1.12.0.md) |
 | 1.11.1  | [changelog-1.11.1.md](changelogs/changelog-1.11.1.md) |

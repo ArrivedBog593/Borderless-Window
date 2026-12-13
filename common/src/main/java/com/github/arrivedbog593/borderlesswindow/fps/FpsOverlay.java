@@ -1,5 +1,8 @@
 package com.github.arrivedbog593.borderlesswindow.fps;
 
+import com.mojang.blaze3d.platform.VideoMode;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuSurface;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -80,6 +83,8 @@ public final class FpsOverlay {
     private static final int LINE_SPACING = 2;
     private static final long STATS_REFRESH_NANOS = 500_000_000L;
     private static final long BYTES_PER_MIB = 1024L * 1024L;
+    /** What Max Framerate reports at "Unlimited", as F3 reads it too. */
+    private static final int UNLIMITED_FRAMERATE = 260;
     private static final Component SEPARATOR = Component.literal(" · ");
 
     private static final ArrayDeque<FpsSample> samples = new ArrayDeque<>();
@@ -202,7 +207,9 @@ public final class FpsOverlay {
             if (memory) {
                 line.append(SEPARATOR);
             }
-            line.append(getGpuComponent(minecraft.getGpuUtilization()));
+            line.append(isGpuFigureUnreliable(minecraft)
+                    ? Component.translatable("borderlesswindow.fps_overlay.gpu_pending")
+                    : getGpuComponent(minecraft.getGpuUtilization()));
         }
 
         statsLine = line;
@@ -210,6 +217,38 @@ public final class FpsOverlay {
         statsLineGpu = gpu;
         statsLineNanos = now;
         return line;
+    }
+
+    /**
+     * Minecraft's GPU figure is wrong on Vulkan when VSync is what holds
+     * the frame rate down. Its two GPU timestamps then fall on either side
+     * of the wait for the monitor's next refresh, so that wait counts as
+     * GPU work: F3 itself reads a red 100% while the GPU is mostly idle.
+     * With VSync on and Max Framerate at or under the monitor's refresh
+     * rate, Minecraft's own limiter holds the frames back before they
+     * start, nothing waits between the timestamps, and the figure is right
+     * (seen on 26.3 at 180 Hz: 5% with Max Framerate 180, a false 100%
+     * with 190). So "GPU --" only with Vulkan, a present mode that waits
+     * for the refresh (FIFO, FIFO relaxed) and a cap above the refresh
+     * rate or Unlimited (260); also when the monitor's mode is unknown.
+     * On OpenGL vanilla's figure always stands.
+     */
+    private static boolean isGpuFigureUnreliable(Minecraft minecraft) {
+        if ("OpenGL".equals(RenderSystem.getDevice().getDeviceInfo().backendName())) {
+            return false;
+        }
+        GpuSurface.PresentMode mode = minecraft.windowSurface().currentConfiguration()
+                .map(GpuSurface.Configuration::presentMode)
+                .orElse(null);
+        if (mode != GpuSurface.PresentMode.FIFO && mode != GpuSurface.PresentMode.FIFO_RELAXED) {
+            return false;
+        }
+        VideoMode videoMode = minecraft.getWindow().getActiveVideoMode();
+        if (videoMode == null) {
+            return true;
+        }
+        int limit = minecraft.getFramerateLimitTracker().getFramerateLimit();
+        return limit >= UNLIMITED_FRAMERATE || limit > Math.round(videoMode.getRefreshRate());
     }
 
     /**
