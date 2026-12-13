@@ -176,7 +176,8 @@ public final class BorderlessHandler {
     public static void initializeFromConfig(Window window) {
         var config = BorderlessConfigFile.load();
         f11Target = config.f11Mode();
-        FpsOverlayState.init(config.fpsOverlayMode(), config.fpsOverlayPosition());
+        FpsOverlayState.init(config.fpsOverlayMode(), config.fpsOverlayPosition(),
+                config.fpsOverlayMemory(), config.fpsOverlayGpu());
         UnfocusedFpsState.init(config.unfocusedFpsLimit());
         UnfocusedVolumeState.init(config.unfocusedVolume());
         MinimizedRenderState.init(config.minimizedSkipRender());
@@ -185,7 +186,8 @@ public final class BorderlessHandler {
         FogState.init(config.terrainFog(), config.waterFog(),
                 config.lavaFog(), config.powderSnowFog(),
                 config.fogTerrainStart());
-        SkyState.init(config.sunMoon(), config.stars(), config.weather());
+        SkyState.init(config.sunMoon(), config.stars(), config.weather(),
+                config.beaconBeamMode());
         HudState.init(config.heldItemName());
         LanguageState.init(config.fastLanguageReload());
         ToastState.init(config.advancementToasts(), config.recipeToasts(),

@@ -1,9 +1,11 @@
 package com.github.arrivedbog593.borderlesswindow.fps;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
@@ -11,7 +13,12 @@ import java.util.ArrayDeque;
 /**
  * Draws the FPS overlay. Loader-neutral: each loader calls
  * {@link #render} once per frame after the HUD is drawn (NeoForge:
- * RenderGuiEvent.Post). No mixins, and fully independent of Sodium.
+ * RenderGuiEvent.Post). Fully independent of Sodium; the only mixin it
+ * relies on keeps vanilla measuring GPU utilization with F3 closed (see
+ * MinecraftMixin), for the GPU figure below.
+ * <p>
+ * With "Show Memory" or "Show GPU" on, a second line follows, in either
+ * mode: "Mem 45% 1840/4096 MiB - GPU 35%", F3's own figures.
  * <p>
  * SIMPLE mode shows "60 FPS"; EXTENDED shows a single line:
  * "60 FPS (Min 55 - Avg 58 - Max 62)".
@@ -69,7 +76,17 @@ public final class FpsOverlay {
     private record FpsSample(long timestampNanos, int fps) {
     }
 
+    /** Gap between the FPS line and the memory/GPU line. */
+    private static final int LINE_SPACING = 2;
+    private static final long STATS_REFRESH_NANOS = 500_000_000L;
+    private static final long BYTES_PER_MIB = 1024L * 1024L;
+    private static final Component SEPARATOR = Component.literal(" · ");
+
     private static final ArrayDeque<FpsSample> samples = new ArrayDeque<>();
+    private static Component statsLine = null;
+    private static boolean statsLineMemory = false;
+    private static boolean statsLineGpu = false;
+    private static long statsLineNanos = 0L;
     private static long lastRenderNanos = 0L;
     private static long lastSampleNanos = 0L;
 
@@ -82,6 +99,7 @@ public final class FpsOverlay {
             samples.clear();
             lastRenderNanos = 0L;
             lastSampleNanos = 0L;
+            statsLine = null;
             return;
         }
 
@@ -125,16 +143,91 @@ public final class FpsOverlay {
         // EXTENDED: "60 FPS (Min 55 - Avg 58 - Max 62)" -- single line;
         //           "--" placeholders while the window is still warming up.
         Component line = getLine(minecraft);
+        // "Mem 45% 1840/4096 MiB - GPU 35%", or null when both are off.
+        Component statsLine = getStatsLine(minecraft);
 
+        // The FPS line sits in the corner and the stats line next to it,
+        // away from the edge: below it in a top corner, above it in a
+        // bottom one.
         FpsOverlayPosition position = FpsOverlayState.getPosition();
+        int step = font.lineHeight + LINE_SPACING;
         int y = position.isTop()
                 ? MARGIN
                 : guiGraphics.guiHeight() - MARGIN - font.lineHeight;
+        drawLine(guiGraphics, font, line, position, y);
+        if (statsLine != null) {
+            drawLine(guiGraphics, font, statsLine, position, position.isTop() ? y + step : y - step);
+        }
+    }
+
+    private static void drawLine(GuiGraphicsExtractor guiGraphics, Font font, Component line,
+                                 FpsOverlayPosition position, int y) {
         int x = position.isLeft()
                 ? MARGIN
                 : guiGraphics.guiWidth() - MARGIN - font.width(line);
 
         guiGraphics.text(font, line, x, y, TEXT_COLOR, true);
+    }
+
+    /**
+     * The memory and GPU line, refreshed twice a second rather than every
+     * frame: GPU utilization in particular changes from one frame to the
+     * next, and a number that never settles cannot be read. Null when
+     * neither is on.
+     */
+    private static Component getStatsLine(Minecraft minecraft) {
+        boolean memory = FpsOverlayState.isMemoryEnabled();
+        boolean gpu = FpsOverlayState.isGpuEnabled();
+        if (!memory && !gpu) {
+            statsLine = null;
+            return null;
+        }
+        long now = System.nanoTime();
+        if (statsLine != null && memory == statsLineMemory && gpu == statsLineGpu
+                && now - statsLineNanos < STATS_REFRESH_NANOS) {
+            return statsLine;
+        }
+
+        MutableComponent line = Component.empty();
+        if (memory) {
+            // The same numbers as F3's "Mem:" line: the heap in use, out of
+            // the most the JVM may take (-Xmx).
+            Runtime runtime = Runtime.getRuntime();
+            long max = runtime.maxMemory();
+            long used = runtime.totalMemory() - runtime.freeMemory();
+            line.append(Component.translatable("borderlesswindow.fps_overlay.memory",
+                    used * 100L / max, used / BYTES_PER_MIB, max / BYTES_PER_MIB));
+        }
+        if (gpu) {
+            if (memory) {
+                line.append(SEPARATOR);
+            }
+            line.append(getGpuComponent(minecraft.getGpuUtilization()));
+        }
+
+        statsLine = line;
+        statsLineMemory = memory;
+        statsLineGpu = gpu;
+        statsLineNanos = now;
+        return line;
+    }
+
+    /**
+     * F3's "GPU:" figure: the time the GPU spent on a frame, as a share
+     * of the whole frame. Past 100% the GPU is the bottleneck, which F3
+     * shows as a red 100%, and so does this. It reads 0 until the first
+     * measurement comes back (and stays 0 on a driver without timer
+     * queries): "--" then, as the FPS line does while warming up.
+     */
+    private static Component getGpuComponent(double utilization) {
+        if (utilization <= 0.0) {
+            return Component.translatable("borderlesswindow.fps_overlay.gpu_pending");
+        }
+        if (utilization > 100.0) {
+            return Component.translatable("borderlesswindow.fps_overlay.gpu", 100)
+                    .withStyle(ChatFormatting.RED);
+        }
+        return Component.translatable("borderlesswindow.fps_overlay.gpu", Math.round(utilization));
     }
 
     private static @NotNull Component getLine(Minecraft minecraft) {
