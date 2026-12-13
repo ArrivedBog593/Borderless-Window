@@ -18,7 +18,7 @@ A lightweight client-side mod for **NeoForge and Fabric 26.3** that turns Minecr
 
 ### Video and quality of life
 
-- **FPS overlay**: the current FPS, or a single line with the Min / Avg / Max over the last 15 seconds. Any screen corner. It samples the game's own counter, so it always matches F3 and respects VSync and FPS caps, and it hides itself while F3 is open.
+- **FPS overlay**: the current FPS, or a single line with the Min / Avg / Max over the last 15 seconds. Any screen corner. It samples the game's own counter, so it always matches F3 and respects VSync and FPS caps, and it hides itself while F3 is open. Optionally, a second line with the memory in use and the GPU usage, the same figures F3 shows, without opening it.
 - **Background options**: Minecraft only slows down while minimized or after a minute with no input (its Inactivity FPS Limit), and never lowers the volume. Four independent options go further:
   - **Unfocused FPS limit**: cap the frame rate while the game is in the background (alt-tabbed, minimized, or behind another window), from 5 to 60 FPS.
   - **Idle FPS limit**: cap the frame rate after a few minutes with no keyboard or mouse input, even while the window is focused, with an optional second, lower cap after a longer wait. Any input lifts it at once. While it is on, it takes the place of Minecraft's "AFK" mode; Minecraft's 10 FPS while minimized stays. Minecraft's "Reduce FPS When" option is greyed out meanwhile, since it has no effect.
@@ -28,7 +28,7 @@ A lightweight client-side mod for **NeoForge and Fabric 26.3** that turns Minecr
 - **Draw distances**: how far entities, block entities, and particles are drawn, each kind with its own slider. A **General** slider covers each group, and every kind inside it can follow it or take its own distance: hostile mobs, animals, water mobs, villagers, dropped items, experience orbs, armor stands and mannequins, frames and leash knots, cushions, boats and minecarts, falling blocks and TNT, projectiles; chests, sign text, banners, heads, books, bells, campfire food, decorated pots, spawners; and eight groups of particles, from smoke and redstone to explosions and portals. Purely visual — mobs keep moving, items can still be picked up and orbs still reach you. Players, glowing entities, and named armor stands (holograms, floating text) are always drawn.
 - **Fog toggles**: Terrain (the distance haze, including the Nether's thick fog), Water, Lava, and Powder Snow, each independent. Fog from Blindness and Darkness is never affected, so those effects still work as intended. **Fog Start** chooses where the terrain fog begins, as OptiFine's does, for a softer haze or one pushed to the very edge.
 - **Cloud height**: raise or lower the cloud layer between y=64 and y=320. On Default every dimension keeps its own height, and dimensions with no clouds at all — the Nether, the End, cloudless dimensions from other mods — stay that way at any setting.
-- **Sky and weather**: hide the sun and moon, the stars, or the falling rain and snow — options Minecraft doesn't have, from OptiFine's Details menu. Only the drawing goes: day still turns into night, and it still rains for mobs, crops, and fishing.
+- **Sky and weather**: hide the sun and moon, the stars, or the falling rain and snow — options Minecraft doesn't have, from OptiFine's Details menu. Only the drawing goes: day still turns into night, and it still rains for mobs, crops, and fishing. Beacon beams can stop at the build limit instead of rising 2048 blocks into the sky, or be hidden; beacons keep their effects.
 - **Held item name**: turn off the item name shown above the hotbar when you switch slots.
 - **Notifications**: hide the advancement, recipe, tutorial, and narrator toasts, the unverified chat warning, or the server pack download progress, each on its own. System errors and other mods' notifications always show.
 - **Fast language switch**: changing the language applies almost at once, without reloading every resource behind the loading screen. The creative inventory search follows, and so does the search of JEI and REI (and of EMI, once it has a build for 26.3).
@@ -47,7 +47,7 @@ A lightweight client-side mod for **NeoForge and Fabric 26.3** that turns Minecr
 
 - **NeoForge and Fabric**: the same mod, every feature, on both loaders. They even share the same config file.
 - **Built into Minecraft's own menus**: without Sodium, the "Fullscreen" toggle in Video Settings becomes a "Screen Mode" selector (Minecraft's "Exclusive Fullscreen" toggle is hidden, since the selector sets it), and a "Borderless Window..." button there opens the full config screen. No other mod needed on either loader.
-- **Sodium integration** (optional): with [Sodium](https://www.curseforge.com/minecraft/mc-mods/sodium) 0.9.2 or newer installed, the "Fullscreen Mode" selector in its video settings is replaced by a "Screen Mode" selector, and the mod gets its own section with six pages. Built entirely on Sodium's official Config API — no fragile mixins into Sodium internals. Also plays nice with Reese's Sodium Options.
+- **Sodium integration** (optional): with [Sodium](https://www.curseforge.com/minecraft/mc-mods/sodium) 0.9.3 or newer installed, the "Fullscreen Mode" selector in its video settings is replaced by a "Screen Mode" selector, and the mod gets its own section with six pages. Built entirely on Sodium's official Config API — no fragile mixins into Sodium internals. Also plays nice with Reese's Sodium Options.
 - **Iris shaders**: with a shaderpack on, Iris draws the hand and moves the view bobbing and the distortion spin to its own matrices; the zoom's Hide Hand, both bobbing settings and the Portal and Nausea Distortion sliders follow it there too.
 - **Nothing else to install**: works with or without Sodium. On Fabric it does not require Fabric API — the two small pieces it uses, to load its translations and to add the zoom key to Controls, ship inside the jar, as Sodium does. Mod Menu is optional.
 - **Persistent**: all settings are remembered between sessions (`config/borderlesswindow.json`).
@@ -71,7 +71,7 @@ Every visual setting defaults to vanilla behavior, so installing or updating the
 
 - Minecraft **26.3**
 - **NeoForge** 26.3.0.76+, or **Fabric Loader** 0.19.3+ (Fabric API not required)
-- (Optional) **Sodium** for the video settings integration: **0.9.2+** on Fabric, **0.9.3+** on NeoForge (Sodium 0.9.2 for NeoForge does not start on stable NeoForge 26.3)
+- (Optional) **Sodium 0.9.3+** for the video settings integration
 - (Optional, Fabric) **Mod Menu**, to also open the config from its mod list
 - Not compatible with **Chloride**: both replace Sodium's Fullscreen option and take over F11, and the loader refuses to start with both installed
 

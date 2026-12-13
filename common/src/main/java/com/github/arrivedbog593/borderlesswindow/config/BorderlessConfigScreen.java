@@ -22,6 +22,7 @@ import com.github.arrivedbog593.borderlesswindow.general.F11Mode;
 import com.github.arrivedbog593.borderlesswindow.general.HudState;
 import com.github.arrivedbog593.borderlesswindow.general.LanguageState;
 import com.github.arrivedbog593.borderlesswindow.general.ToastState;
+import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
@@ -193,6 +194,43 @@ public class BorderlessConfigScreen extends Screen {
         // --- FPS overlay --------------------------------------------
         list.addHeader(Component.translatable("config.borderlesswindow.section.fps"));
 
+        // Position (screen corner), Memory and GPU are built first so the
+        // mode button below can grey them out live while the overlay is
+        // off, matching setEnabledProvider on the Sodium side. Added AFTER
+        // the mode button: Mode / Position, then Memory / GPU on the next
+        // row.
+        CycleButton<FpsOverlayPosition> fpsPositionButton =
+                CycleButton.builder((FpsOverlayPosition position) ->
+                                Component.translatable(position.getTranslationKey()),
+                                FpsOverlayState.getPosition())
+                        .withValues(FpsOverlayPosition.values())
+                        .withTooltip(position -> Tooltip.create(
+                                Component.translatable("borderlesswindow.options.fps_overlay_position.tooltip")))
+                        .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                                Component.translatable("borderlesswindow.options.fps_overlay_position.name"),
+                                (button, position) -> FpsOverlayState.setPosition(position));
+
+        // Memory and GPU on a second line of the overlay.
+        CycleButton<Boolean> fpsMemoryButton =
+                CycleButton.onOffBuilder(FpsOverlayState.isMemoryEnabled())
+                        .withTooltip(value -> Tooltip.create(
+                                Component.translatable("borderlesswindow.options.fps_overlay_memory.tooltip")))
+                        .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                                Component.translatable("borderlesswindow.options.fps_overlay_memory.name"),
+                                (button, value) -> FpsOverlayState.setMemoryEnabled(value));
+        CycleButton<Boolean> fpsGpuButton =
+                CycleButton.onOffBuilder(FpsOverlayState.isGpuEnabled())
+                        .withTooltip(value -> Tooltip.create(
+                                Component.translatable("borderlesswindow.options.fps_overlay_gpu.tooltip")))
+                        .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                                Component.translatable("borderlesswindow.options.fps_overlay_gpu.name"),
+                                (button, value) -> FpsOverlayState.setGpuEnabled(value));
+
+        boolean fpsOverlayOn = FpsOverlayState.getMode() != FpsOverlayMode.OFF;
+        fpsPositionButton.active = fpsOverlayOn;
+        fpsMemoryButton.active = fpsOverlayOn;
+        fpsGpuButton.active = fpsOverlayOn;
+
         // Overlay mode (Off / Simple / Extended). Applies instantly: the
         // overlay reads FpsOverlayState every frame.
         list.addOption(
@@ -204,19 +242,16 @@ public class BorderlessConfigScreen extends Screen {
                                 Component.translatable("borderlesswindow.options.fps_overlay_mode.tooltip")))
                         .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
                                 Component.translatable("borderlesswindow.options.fps_overlay_mode.name"),
-                                (button, mode) -> FpsOverlayState.setMode(mode)));
-
-        // Overlay position (screen corner).
-        list.addOption(
-                CycleButton.builder((FpsOverlayPosition position) ->
-                                Component.translatable(position.getTranslationKey()),
-                                FpsOverlayState.getPosition())
-                        .withValues(FpsOverlayPosition.values())
-                        .withTooltip(position -> Tooltip.create(
-                                Component.translatable("borderlesswindow.options.fps_overlay_position.tooltip")))
-                        .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
-                                Component.translatable("borderlesswindow.options.fps_overlay_position.name"),
-                                (button, position) -> FpsOverlayState.setPosition(position)));
+                                (button, mode) -> {
+                                    FpsOverlayState.setMode(mode);
+                                    boolean on = mode != FpsOverlayMode.OFF;
+                                    fpsPositionButton.active = on;
+                                    fpsMemoryButton.active = on;
+                                    fpsGpuButton.active = on;
+                                }));
+        list.addOption(fpsPositionButton);
+        list.addOption(fpsMemoryButton);
+        list.addOption(fpsGpuButton);
 
         // --- Background -----------------------------------------------
         // What changes while the game is not in front.
@@ -423,6 +458,19 @@ public class BorderlessConfigScreen extends Screen {
                         .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
                                 Component.translatable("borderlesswindow.options.sky_weather.name"),
                                 (button, value) -> SkyState.setWeatherEnabled(value)));
+
+        // Beacon beam: Normal / up to the build limit / hidden. See
+        // BeaconBeamMode.
+        list.addOption(
+                CycleButton.builder((BeaconBeamMode mode) ->
+                                Component.translatable(mode.getTranslationKey()),
+                                SkyState.getBeaconBeamMode())
+                        .withValues(BeaconBeamMode.values())
+                        .withTooltip(mode -> Tooltip.create(
+                                Component.translatable("borderlesswindow.options.beacon_beam.tooltip")))
+                        .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                                Component.translatable("borderlesswindow.options.beacon_beam.name"),
+                                (button, mode) -> SkyState.setBeaconBeamMode(mode)));
 
         // --- Screen overlays ------------------------------------------
         list.addHeader(Component.translatable("config.borderlesswindow.section.overlays"));

@@ -29,6 +29,7 @@ import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagState;
 import com.github.arrivedbog593.borderlesswindow.visual.NightVisionMode;
 import com.github.arrivedbog593.borderlesswindow.visual.ScreenEffectState;
+import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
 import com.github.arrivedbog593.borderlesswindow.visual.SkyState;
 import com.github.arrivedbog593.borderlesswindow.visual.StatusEffectState;
 import com.google.gson.Gson;
@@ -99,6 +100,8 @@ public final class BorderlessConfigFile {
         String f11_mode = F11Mode.BORDERLESS.name();
         String fps_overlay_mode = FpsOverlayMode.OFF.name();
         String fps_overlay_position = FpsOverlayPosition.TOP_LEFT.name();
+        boolean fps_overlay_memory = false;
+        boolean fps_overlay_gpu = false;
         int unfocused_fps_limit = UnfocusedFpsState.OFF;
         int unfocused_volume = UnfocusedVolumeState.DEFAULT_PERCENT;
         boolean minimized_skip_render = false;
@@ -139,6 +142,7 @@ public final class BorderlessConfigFile {
         boolean sky_sun_moon = true;
         boolean sky_stars = true;
         boolean sky_weather = true;
+        String beacon_beam = BeaconBeamMode.NORMAL.name();
         boolean hud_held_item_name = true;
         boolean toast_advancements = true;
         boolean toast_recipes = true;
@@ -157,6 +161,7 @@ public final class BorderlessConfigFile {
     public record LoadedConfig(@Nullable ScreenMode legacyScreenMode, F11Mode f11Mode,
                                FpsOverlayMode fpsOverlayMode,
                                FpsOverlayPosition fpsOverlayPosition,
+                               boolean fpsOverlayMemory, boolean fpsOverlayGpu,
                                int unfocusedFpsLimit, int unfocusedVolume,
                                boolean minimizedSkipRender,
                                int idleFpsDelay, int idleFpsLimit,
@@ -179,6 +184,7 @@ public final class BorderlessConfigFile {
                                boolean zoomHideHand, boolean zoomHideHud,
                                int fogTerrainStart,
                                boolean sunMoon, boolean stars, boolean weather,
+                               BeaconBeamMode beaconBeamMode,
                                boolean heldItemName,
                                boolean advancementToasts, boolean recipeToasts,
                                boolean tutorialToasts, boolean unverifiedChatToast,
@@ -220,6 +226,7 @@ public final class BorderlessConfigFile {
                 parseOrDefault(FpsOverlayMode.class, data.fps_overlay_mode, FpsOverlayMode.OFF),
                 parseOrDefault(FpsOverlayPosition.class, data.fps_overlay_position,
                         FpsOverlayPosition.TOP_LEFT),
+                data.fps_overlay_memory, data.fps_overlay_gpu,
                 data.unfocused_fps_limit, data.unfocused_volume,
                 data.minimized_skip_render,
                 data.idle_fps_delay, data.idle_fps_limit,
@@ -241,6 +248,7 @@ public final class BorderlessConfigFile {
                 data.zoom_hide_hand, data.zoom_hide_hud,
                 data.fog_terrain_start,
                 data.sky_sun_moon, data.sky_stars, data.sky_weather,
+                parseOrDefault(BeaconBeamMode.class, data.beacon_beam, BeaconBeamMode.NORMAL),
                 data.hud_held_item_name,
                 data.toast_advancements, data.toast_recipes, data.toast_tutorial,
                 data.toast_unverified_chat, data.toast_narrator, data.toast_pack_download,
@@ -271,6 +279,8 @@ public final class BorderlessConfigFile {
         data.f11_mode = BorderlessHandler.getF11Target().name();
         data.fps_overlay_mode = FpsOverlayState.getMode().name();
         data.fps_overlay_position = FpsOverlayState.getPosition().name();
+        data.fps_overlay_memory = FpsOverlayState.isMemoryEnabled();
+        data.fps_overlay_gpu = FpsOverlayState.isGpuEnabled();
         data.unfocused_fps_limit = UnfocusedFpsState.getLimit();
         data.unfocused_volume = UnfocusedVolumeState.getPercent();
         data.minimized_skip_render = MinimizedRenderState.isEnabled();
@@ -309,6 +319,7 @@ public final class BorderlessConfigFile {
         data.sky_sun_moon = SkyState.isSunMoonEnabled();
         data.sky_stars = SkyState.isStarsEnabled();
         data.sky_weather = SkyState.isWeatherEnabled();
+        data.beacon_beam = SkyState.getBeaconBeamMode().name();
         data.hud_held_item_name = HudState.isHeldItemNameEnabled();
         data.toast_advancements = ToastState.isAdvancementsEnabled();
         data.toast_recipes = ToastState.isRecipesEnabled();
