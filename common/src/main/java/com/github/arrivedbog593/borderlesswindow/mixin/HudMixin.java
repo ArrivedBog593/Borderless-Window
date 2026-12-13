@@ -24,10 +24,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * NeoForge event of their own (RenderBlockScreenEffectEvent, see
  * ScreenEffectHandler), so those needed no bytecode at all. These do
  * not: NeoForge exposes the whole group as a single GUI layer,
- * VanillaGuiLayers.CAMERA_OVERLAYS, and cancelling RenderGuiLayerEvent
+ * VanillaHudLayers.CAMERA_OVERLAYS, and cancelling RenderHudLayerEvent
  * for it would remove ALL of them at once -- including the vignette --
  * which is useless for per-overlay control. Verified against
- * VanillaGuiLayers in NeoForge 1.21.11: there is one constant for the
+ * VanillaHudLayers in NeoForge 26.4: there is one constant for the
  * group, not one per overlay.
  * <p>
  * The same method draws the green Nausea texture; this class also
@@ -162,7 +162,7 @@ public abstract class HudMixin {
      * HUD layer calls a two-argument overload (with a y shift) directly,
      * so on NeoForge this injection is never reached and
      * BorderlessWindowNeoForge cancels that layer through
-     * RenderGuiLayerEvent instead.
+     * RenderHudLayerEvent instead.
      * <p>
      * The descriptor is spelled out on purpose. A bare method name does
      * NOT match every overload: Mixin settles on a single one, which on

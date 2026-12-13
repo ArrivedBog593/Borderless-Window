@@ -5,13 +5,13 @@
 
 *[English](README.md)*
 
-Un mod ligero client-side para **NeoForge y Fabric 26.3** que convierte los interruptores de pantalla completa de Minecraft en un sistema de 3 modos con **pantalla completa sin bordes** y un F11 configurable — más un conjunto de opciones de video y de calidad de vida que Minecraft no ofrece.
+Un mod ligero client-side para **NeoForge y Fabric 26.4** que convierte los interruptores de pantalla completa de Minecraft en un sistema de 3 modos con **pantalla completa sin bordes** y un F11 configurable — más un conjunto de opciones de video y de calidad de vida que Minecraft no ofrece.
 
 ## Características
 
 ### Ventana
 
-- **Tres modos de pantalla** en un solo selector: Ventana, Sin bordes, y Pantalla completa, que es exclusiva, a la Resolución de pantalla completa que elijas en los ajustes de video. Minecraft 26.3 tiene su propia pantalla completa sin bordes, repartida en dos interruptores ("Pantalla completa" y "Pantalla completa exclusiva"); el selector ajusta los dos por ti, y cada cambio aplica al instante.
+- **Tres modos de pantalla** en un solo selector: Ventana, Sin bordes, y Pantalla completa, que es exclusiva, a la Resolución de pantalla completa que elijas en los ajustes de video. Minecraft 26.4 tiene su propia pantalla completa sin bordes, repartida en dos interruptores ("Pantalla completa" y "Pantalla completa exclusiva"); el selector ajusta los dos por ti, y cada cambio aplica al instante.
 - **F11 configurable**: el F11 de Minecraft solo prende y apaga la Pantalla completa, del tipo que diga "Pantalla completa exclusiva". Aquí puede alternar Sin bordes, alternar Pantalla completa exclusiva, o **ciclar entre los tres modos**.
 - **Compatible con HDR**: Sin bordes evita el parpadeo de pantalla negra y el cambio de perfil de color que la pantalla completa exclusiva causa con el HDR de Windows activado.
 - **Soporte multi-monitor**: se aplica en el monitor donde está la ventana, no siempre en el primario.
@@ -31,7 +31,7 @@ Un mod ligero client-side para **NeoForge y Fabric 26.3** que convierte los inte
 - **Cielo y clima**: oculta el sol y la luna, las estrellas, o la lluvia y la nieve que caen — opciones que Minecraft no tiene, del menú Detalles de OptiFine. Solo se quita el dibujo: el día se sigue haciendo noche, y sigue lloviendo para los mobs, los cultivos y la pesca. El rayo de los faros puede terminar en el límite de construcción en vez de subir 2048 bloques por el cielo, u ocultarse; los faros conservan sus efectos.
 - **Nombre del objeto en mano**: quita el nombre del objeto que aparece sobre la barra al cambiar de casilla.
 - **Notificaciones**: oculta las notificaciones de progresos, recetas, tutorial y narración, el aviso de chat no verificable o el progreso de descarga de paquetes del servidor, cada una por separado. Los errores del sistema y las notificaciones de otros mods siempre se muestran.
-- **Cambio rápido de idioma**: cambiar el idioma se aplica casi al instante, sin recargar todos los recursos detrás de la pantalla de carga. La búsqueda del inventario creativo lo sigue, y también la de JEI y REI (y la de EMI, cuando tenga versión para 26.3).
+- **Cambio rápido de idioma**: cambiar el idioma se aplica casi al instante, sin recargar todos los recursos detrás de la pantalla de carga. La búsqueda del inventario creativo lo sigue, y también la de JEI y REI (y la de EMI, cuando tenga versión para 26.4).
 - **Overlays de pantalla**: quita la textura de agua que se dibuja sobre tu vista al nadar y las llamas que aparecen mientras te quemas, o solo baja las llamas para que tapen menos pantalla. El fuego además tiene un modo inteligente que oculta las llamas solo mientras tengas Resistencia al Fuego. La animación del Tótem de inmortalidad también se puede quitar. El overlay de asfixia dentro de bloques sólidos nunca se toca.
 - **Efectos de estado**: la Visión nocturna puede desvanecerse suave o quedarse fija en sus últimos segundos en vez de parpadear, y las partículas de tus propios efectos pueden dejar de flotar frente a tu vista.
 - **Nombres sobre entidades**: muestra todos, solo los de jugadores, solo los de mobs o ninguno.
@@ -47,7 +47,7 @@ Un mod ligero client-side para **NeoForge y Fabric 26.3** que convierte los inte
 
 - **NeoForge y Fabric**: el mismo mod, con todas sus funciones, en los dos loaders. Incluso comparten el mismo archivo de configuración.
 - **Integrado en los menús del propio Minecraft**: sin Sodium, el interruptor de "Pantalla completa" de los Ajustes de video se convierte en un selector de "Modo de pantalla" (el interruptor de "Pantalla completa exclusiva" de Minecraft se oculta, porque el selector lo ajusta), y un botón "Borderless Window..." ahí mismo abre la pantalla de configuración completa. No requiere ningún otro mod en ninguno de los dos loaders.
-- **Integración con Sodium** (opcional): con [Sodium](https://www.curseforge.com/minecraft/mc-mods/sodium) 0.9.3 o más nuevo instalado, el selector "Fullscreen Mode" de su menú de video se reemplaza por un selector de "Modo de pantalla", y el mod obtiene su propia sección con seis páginas. Construido completamente sobre la Config API oficial de Sodium — sin mixins frágiles a sus clases internas. También funciona bien con Reese's Sodium Options.
+- **Integración con Sodium** (opcional): con [Sodium](https://www.curseforge.com/minecraft/mc-mods/sodium) 0.9.4 o más nuevo instalado, el selector "Fullscreen Mode" de su menú de video se reemplaza por un selector de "Modo de pantalla", y el mod obtiene su propia sección con seis páginas. Construido completamente sobre la Config API oficial de Sodium — sin mixins frágiles a sus clases internas. También funciona bien con Reese's Sodium Options.
 - **Shaders de Iris**: con un shaderpack activo, Iris dibuja la mano y pasa el balanceo de la vista y el giro de la distorsión a sus propias matrices; Ocultar mano al hacer zoom, los dos ajustes de balanceo y los sliders de Distorsión de portal y de náuseas también funcionan ahí.
 - **Nada más que instalar**: funciona con o sin Sodium. En Fabric no requiere Fabric API — las dos piezas pequeñas que usa, para cargar sus traducciones y para agregar la tecla de zoom a Controles, vienen dentro del jar, igual que hace Sodium. Mod Menu es opcional.
 - **Persistente**: todos los ajustes se recuerdan entre sesiones (`config/borderlesswindow.json`).
@@ -69,9 +69,9 @@ Todos los ajustes visuales vienen por defecto en el comportamiento normal del ju
 
 ## Requisitos
 
-- Minecraft **26.3**
-- **NeoForge** 26.3.0.76+, o **Fabric Loader** 0.19.3+ (no requiere Fabric API)
-- (Opcional) **Sodium 0.9.3+** para la integración con el menú de video
+- Minecraft **26.4**
+- **NeoForge** 26.4.0.25-beta+ (por ahora 26.4 solo tiene betas), o **Fabric Loader** 0.20.0+ (no requiere Fabric API)
+- (Opcional) **Sodium 0.9.4+** para la integración con el menú de video
 - (Opcional, Fabric) **Mod Menu**, para abrir también la configuración desde su lista de mods
 - No es compatible con **Chloride**: los dos reemplazan la opción de Pantalla completa de Sodium y se adueñan de F11, y el loader se niega a arrancar con los dos instalados
 

@@ -13,12 +13,14 @@ neoForge {
             // the loader: run/ is not in git, so every branch shares it, and
             // versions and loaders must never mix mods or worlds.
             gameDirectory = rootProject.file("run/${minecraft_version}/neoforge/client")
-            // Since 26.2, running from the IDE checks every draw against 16
-            // vertex buffer slots, and Iris's shader pipelines declare fewer:
-            // with a shaderpack on, the hand crashes the game (index out of
-            // bounds in GlCommandEncoder.validateDraw). The check never runs
-            // outside the IDE.
-            systemProperty 'neoforge.disableGlValidation', 'true'
+            // Running from the IDE, Minecraft checks every draw strictly, and
+            // Iris's shader pipelines do not pass: with a shaderpack on, the
+            // shadow pass stops the game (Missing uniform SkySampler in
+            // FrontendRenderPass.validateDraw). The check never runs outside
+            // the IDE. NeoForge 26.4 renamed the switch from
+            // neoforge.disableGlValidation, along with Minecraft's new
+            // RenderPearl graphics layer.
+            systemProperty 'neoforge.disableRenderPearlValidation', 'true'
         }
 
         configureEach {

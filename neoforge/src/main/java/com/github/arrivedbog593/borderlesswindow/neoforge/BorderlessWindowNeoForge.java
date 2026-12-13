@@ -11,10 +11,10 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ExtractBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHudEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -63,7 +63,7 @@ public class BorderlessWindowNeoForge {
     }
 
     /** Fires once per rendered frame, after the HUD. */
-    private static void onRenderGui(RenderGuiEvent.Post event) {
+    private static void onRenderGui(RenderHudEvent.Post event) {
         FpsOverlay.render(event.getGuiGraphics());
     }
 
@@ -84,9 +84,9 @@ public class BorderlessWindowNeoForge {
      * name is a layer of its own on NeoForge, drawn through an overload
      * that common/'s GuiMixin does not reach (see there).
      */
-    private static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
+    private static void onRenderGuiLayer(RenderHudLayerEvent.Pre event) {
         if (!HudState.isHeldItemNameEnabled()
-                && event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME)) {
+                && event.getName().equals(VanillaHudLayers.SELECTED_ITEM_NAME)) {
             event.setCanceled(true);
         }
     }

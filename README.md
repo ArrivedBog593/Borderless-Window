@@ -5,13 +5,13 @@
 
 *[Español](README_ES.md)*
 
-A lightweight client-side mod for **NeoForge and Fabric 26.3** that turns Minecraft's fullscreen toggles into a proper 3-mode system with **borderless fullscreen** and a configurable F11 — plus a set of video and quality-of-life options Minecraft doesn't expose.
+A lightweight client-side mod for **NeoForge and Fabric 26.4** that turns Minecraft's fullscreen toggles into a proper 3-mode system with **borderless fullscreen** and a configurable F11 — plus a set of video and quality-of-life options Minecraft doesn't expose.
 
 ## Features
 
 ### Window
 
-- **Three screen modes** in one selector: Windowed, Borderless, and Fullscreen, which is exclusive, at the Fullscreen Resolution picked in the video settings. Minecraft 26.3 has a borderless fullscreen of its own, split across two toggles ("Fullscreen" and "Exclusive Fullscreen"); the selector sets both for you, and every switch applies at once.
+- **Three screen modes** in one selector: Windowed, Borderless, and Fullscreen, which is exclusive, at the Fullscreen Resolution picked in the video settings. Minecraft 26.4 has a borderless fullscreen of its own, split across two toggles ("Fullscreen" and "Exclusive Fullscreen"); the selector sets both for you, and every switch applies at once.
 - **Configurable F11**: Minecraft's F11 only turns Fullscreen on and off, in whichever kind "Exclusive Fullscreen" says. Here it can toggle Borderless, toggle exclusive Fullscreen, or **cycle through all three modes**.
 - **HDR-friendly**: Borderless avoids the black-screen flash and color profile switch that exclusive fullscreen causes with Windows HDR enabled.
 - **Multi-monitor aware**: applies on the monitor the window is currently on, not always the primary one.
@@ -31,7 +31,7 @@ A lightweight client-side mod for **NeoForge and Fabric 26.3** that turns Minecr
 - **Sky and weather**: hide the sun and moon, the stars, or the falling rain and snow — options Minecraft doesn't have, from OptiFine's Details menu. Only the drawing goes: day still turns into night, and it still rains for mobs, crops, and fishing. Beacon beams can stop at the build limit instead of rising 2048 blocks into the sky, or be hidden; beacons keep their effects.
 - **Held item name**: turn off the item name shown above the hotbar when you switch slots.
 - **Notifications**: hide the advancement, recipe, tutorial, and narrator toasts, the unverified chat warning, or the server pack download progress, each on its own. System errors and other mods' notifications always show.
-- **Fast language switch**: changing the language applies almost at once, without reloading every resource behind the loading screen. The creative inventory search follows, and so does the search of JEI and REI (and of EMI, once it has a build for 26.3).
+- **Fast language switch**: changing the language applies almost at once, without reloading every resource behind the loading screen. The creative inventory search follows, and so does the search of JEI and REI (and of EMI, once it has a build for 26.4).
 - **Screen overlays**: remove the water texture drawn over your view while swimming, and the flames drawn while burning, or just lower the flames so they cover less of the screen. Fire also has a smart mode that hides the flames only while Fire Resistance is active. The Totem of Undying animation can go too. The suffocation overlay shown inside solid blocks is never touched.
 - **Status effects**: Night Vision can fade out smoothly or stay steady in its last seconds instead of flickering, and the particles of your own effects can stop floating through your view.
 - **Nametags**: show all of them, only players', only mobs', or none.
@@ -47,7 +47,7 @@ A lightweight client-side mod for **NeoForge and Fabric 26.3** that turns Minecr
 
 - **NeoForge and Fabric**: the same mod, every feature, on both loaders. They even share the same config file.
 - **Built into Minecraft's own menus**: without Sodium, the "Fullscreen" toggle in Video Settings becomes a "Screen Mode" selector (Minecraft's "Exclusive Fullscreen" toggle is hidden, since the selector sets it), and a "Borderless Window..." button there opens the full config screen. No other mod needed on either loader.
-- **Sodium integration** (optional): with [Sodium](https://www.curseforge.com/minecraft/mc-mods/sodium) 0.9.3 or newer installed, the "Fullscreen Mode" selector in its video settings is replaced by a "Screen Mode" selector, and the mod gets its own section with six pages. Built entirely on Sodium's official Config API — no fragile mixins into Sodium internals. Also plays nice with Reese's Sodium Options.
+- **Sodium integration** (optional): with [Sodium](https://www.curseforge.com/minecraft/mc-mods/sodium) 0.9.4 or newer installed, the "Fullscreen Mode" selector in its video settings is replaced by a "Screen Mode" selector, and the mod gets its own section with six pages. Built entirely on Sodium's official Config API — no fragile mixins into Sodium internals. Also plays nice with Reese's Sodium Options.
 - **Iris shaders**: with a shaderpack on, Iris draws the hand and moves the view bobbing and the distortion spin to its own matrices; the zoom's Hide Hand, both bobbing settings and the Portal and Nausea Distortion sliders follow it there too.
 - **Nothing else to install**: works with or without Sodium. On Fabric it does not require Fabric API — the two small pieces it uses, to load its translations and to add the zoom key to Controls, ship inside the jar, as Sodium does. Mod Menu is optional.
 - **Persistent**: all settings are remembered between sessions (`config/borderlesswindow.json`).
@@ -69,9 +69,9 @@ Every visual setting defaults to vanilla behavior, so installing or updating the
 
 ## Requirements
 
-- Minecraft **26.3**
-- **NeoForge** 26.3.0.76+, or **Fabric Loader** 0.19.3+ (Fabric API not required)
-- (Optional) **Sodium 0.9.3+** for the video settings integration
+- Minecraft **26.4**
+- **NeoForge** 26.4.0.25-beta+ (26.4 has only betas so far), or **Fabric Loader** 0.20.0+ (Fabric API not required)
+- (Optional) **Sodium 0.9.4+** for the video settings integration
 - (Optional, Fabric) **Mod Menu**, to also open the config from its mod list
 - Not compatible with **Chloride**: both replace Sodium's Fullscreen option and take over F11, and the loader refuses to start with both installed
 

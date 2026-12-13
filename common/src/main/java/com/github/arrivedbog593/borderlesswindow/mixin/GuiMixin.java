@@ -3,7 +3,6 @@ package com.github.arrivedbog593.borderlesswindow.mixin;
 import com.github.arrivedbog593.borderlesswindow.camera.ZoomState;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,17 +39,16 @@ public abstract class GuiMixin {
             method = "extractRenderState",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/Hud;extractRenderState("
-                            + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+                            + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void borderlesswindow$hideHudWhileZooming(Hud hud, GuiGraphicsExtractor guiGraphics,
-                                                      DeltaTracker deltaTracker,
                                                       Operation<Void> original) {
         if (!ZoomState.shouldHideHud() || hud.isHidden()) {
-            original.call(hud, guiGraphics, deltaTracker);
+            original.call(hud, guiGraphics);
             return;
         }
         hud.toggle();
         try {
-            original.call(hud, guiGraphics, deltaTracker);
+            original.call(hud, guiGraphics);
         } finally {
             hud.toggle();
         }

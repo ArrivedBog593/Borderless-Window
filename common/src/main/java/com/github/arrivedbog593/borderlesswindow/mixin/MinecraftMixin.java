@@ -96,7 +96,7 @@ public abstract class MinecraftMixin {
      */
     @ModifyExpressionValue(method = "renderFrame",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;isCurrentlyEnabled(Lnet/minecraft/resources/Identifier;)Z"))
+                    target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;isCurrentlyEnabled(Lnet/minecraft/resources/ResourceKey;)Z"))
     private boolean borderlesswindow$measureGpuForOverlay(boolean gpuLineShown) {
         return gpuLineShown || FpsOverlayState.isGpuMeasured();
     }

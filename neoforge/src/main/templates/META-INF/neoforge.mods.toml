@@ -37,7 +37,7 @@ side="CLIENT"
 [[dependencies.${mod_id}]]
 modId="sodium"
 type="optional"
-versionRange="[0.9.3,)"
+versionRange="[0.9.4,)"
 ordering="AFTER"
 side="CLIENT"
 

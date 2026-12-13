@@ -795,8 +795,8 @@ public class BorderlessConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(@NotNull GuiGraphicsExtractor guiGraphics) {
+        super.extractRenderState(guiGraphics);
         // Opaque white: since 1.21.6 text with a zero alpha is not drawn.
         guiGraphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
     }

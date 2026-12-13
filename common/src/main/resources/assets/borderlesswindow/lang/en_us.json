@@ -82,7 +82,7 @@
   "borderlesswindow.options.fps_overlay_memory.name": "Show Memory",
   "borderlesswindow.options.fps_overlay_memory.tooltip": "Adds a second line to the FPS overlay with the memory Minecraft is using, out of the most it may take: the same figures as the \"Mem\" line of the debug screen (F3).",
   "borderlesswindow.options.fps_overlay_gpu.name": "Show GPU",
-  "borderlesswindow.options.fps_overlay_gpu.tooltip": "Adds the GPU usage to the second line of the FPS overlay: how much of each frame the graphics card spends drawing, the same figure as the debug screen (F3). It turns red at 100%, when the graphics card is what limits your FPS. Measuring it has a very small cost, only while this is on.",
+  "borderlesswindow.options.fps_overlay_gpu.tooltip": "Adds the GPU usage to the second line of the FPS overlay: how much of each frame the graphics card spends drawing, the same figure as the debug screen (F3). It turns red at 100%, when the graphics card is what limits your FPS. Measuring it has a very small cost, only while this is on. With Vulkan and VSync (and Prefer DXGI Present off) it shows \"--\": there Minecraft counts the wait for the monitor as GPU work, and F3 reads 100% even when the graphics card is mostly idle.",
   "borderlesswindow.fps_overlay_mode.off": "Off",
   "borderlesswindow.fps_overlay_mode.simple": "Simple",
   "borderlesswindow.fps_overlay_mode.extended": "Extended",

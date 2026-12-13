@@ -112,8 +112,7 @@ public class BorderlessOptionsList extends ContainerObjectSelectionList<Borderle
         }
 
         @Override
-        public void extractContent(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-                                  boolean hovering, float partialTick) {
+        public void extractContent(@NotNull GuiGraphicsExtractor guiGraphics, boolean hovering) {
             Minecraft minecraft = Minecraft.getInstance();
             // Sits low in its row so it reads as a title for what follows.
             int y = this.getContentY() + this.getContentHeight() - minecraft.font.lineHeight - 1;
@@ -153,14 +152,13 @@ public class BorderlessOptionsList extends ContainerObjectSelectionList<Borderle
         }
 
         @Override
-        public void extractContent(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-                                  boolean hovering, float partialTick) {
+        public void extractContent(@NotNull GuiGraphicsExtractor guiGraphics, boolean hovering) {
             // The list scrolls, so the widgets are repositioned every frame.
             int x = this.getContentX() + (this.getContentWidth() - ROW_WIDTH) / 2;
             for (AbstractWidget widget : this.widgets) {
                 widget.setX(x);
                 widget.setY(this.getContentY() + (this.getContentHeight() - widget.getHeight()) / 2);
-                widget.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+                widget.extractRenderState(guiGraphics);
                 x += COLUMN_OFFSET;
             }
         }

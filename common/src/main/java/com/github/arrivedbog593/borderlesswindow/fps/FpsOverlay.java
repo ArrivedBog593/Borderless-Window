@@ -1,5 +1,7 @@
 package com.github.arrivedbog593.borderlesswindow.fps;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuSurface;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -13,7 +15,7 @@ import java.util.ArrayDeque;
 /**
  * Draws the FPS overlay. Loader-neutral: each loader calls
  * {@link #render} once per frame after the HUD is drawn (NeoForge:
- * RenderGuiEvent.Post). Fully independent of Sodium; the only mixin it
+ * RenderHudEvent.Post). Fully independent of Sodium; the only mixin it
  * relies on keeps vanilla measuring GPU utilization with F3 closed (see
  * MinecraftMixin), for the GPU figure below.
  * <p>
@@ -202,7 +204,9 @@ public final class FpsOverlay {
             if (memory) {
                 line.append(SEPARATOR);
             }
-            line.append(getGpuComponent(minecraft.getGpuUtilization()));
+            line.append(isGpuFigureUnreliable(minecraft)
+                    ? Component.translatable("borderlesswindow.fps_overlay.gpu_pending")
+                    : getGpuComponent(minecraft.getGpuUtilization()));
         }
 
         statsLine = line;
@@ -210,6 +214,31 @@ public final class FpsOverlay {
         statsLineGpu = gpu;
         statsLineNanos = now;
         return line;
+    }
+
+    /**
+     * Minecraft's GPU figure is wrong on Vulkan with VSync. Its two GPU
+     * timestamps fall on either side of the wait for the monitor's next
+     * refresh, so that wait counts as GPU work: F3 itself reads a red 100%
+     * while the GPU is mostly idle (seen at 180 FPS on 180 Hz, 100% in F3
+     * against 18% in the Task Manager; OpenGL read 15% in the same scene).
+     * FIFO and FIFO relaxed are the present modes that wait for the
+     * refresh; Vulkan also falls back to FIFO with VSync off when the
+     * driver has nothing else. "GPU --" there, rather than a number known
+     * to be false. Without VSync, or on OpenGL, vanilla's figure stands,
+     * and so it does with "Prefer DXGI Present": the frame then goes out
+     * through a DXGI swapchain, which also reports FIFO, but F3 read a
+     * sound 18% there in the same scene.
+     */
+    private static boolean isGpuFigureUnreliable(Minecraft minecraft) {
+        if ("OpenGL".equals(RenderSystem.getDevice().getDeviceInfo().backendName())
+                || minecraft.windowSurface().isDXGI()) {
+            return false;
+        }
+        GpuSurface.PresentMode mode = minecraft.windowSurface().currentConfiguration()
+                .map(GpuSurface.Configuration::presentMode)
+                .orElse(null);
+        return mode == GpuSurface.PresentMode.FIFO || mode == GpuSurface.PresentMode.FIFO_RELAXED;
     }
 
     /**
