@@ -29,6 +29,15 @@
 # versions Loom remaps the jar players get: run runClient on both loaders
 # before merging one.
 version: 2
+# Loom is not on the Gradle Plugin Portal, only on Fabric's maven, and
+# Dependabot does not read that repository from settings.gradle (it sits
+# inside exclusiveContent there): without this registry it never saw a new
+# Loom. ModDevGradle is on the Portal, which Dependabot always checks.
+registries:
+  fabric-maven:
+    type: maven-repository
+    url: https://maven.fabricmc.net
+
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -98,6 +107,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - fabric-maven
     target-branch: "NeoFabric/1.21.1"
     schedule:
       interval: "weekly"
@@ -124,6 +135,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - fabric-maven
     target-branch: "NeoFabric/1.21.11"
     schedule:
       interval: "weekly"
@@ -150,6 +163,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - fabric-maven
     target-branch: "NeoFabric/26.1.2"
     schedule:
       interval: "weekly"
@@ -176,6 +191,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - fabric-maven
     target-branch: "NeoFabric/26.2"
     schedule:
       interval: "weekly"
@@ -202,6 +219,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - fabric-maven
     target-branch: "NeoFabric/26.3"
     schedule:
       interval: "weekly"
@@ -228,6 +247,8 @@ updates:
 
   - package-ecosystem: "gradle"
     directory: "/"
+    registries:
+      - fabric-maven
     target-branch: "NeoFabric/26.4"
     schedule:
       interval: "weekly"
