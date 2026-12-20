@@ -7,6 +7,6 @@ plugins {
     // fabric-loom. Since 1.19 Loom runs only on Java 25, so Gradle's daemon
     // does too (gradle/gradle-daemon-jvm.properties), while the mod is still
     // compiled for java_version.
-    id 'net.fabricmc.fabric-loom-remap' version '1.19.7' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2' apply false
     id 'net.neoforged.moddev' version '2.0.150' apply false
 }
