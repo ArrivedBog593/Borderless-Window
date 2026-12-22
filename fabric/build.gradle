@@ -22,6 +22,10 @@ dependencies {
     // Controls (nor to give it a category of its own), the key mapping
     // module does (fabric-key-binding-api-v1 until 1.21.11).
     include(implementation(fabricApi.module('fabric-key-mapping-api-v1', fabric_api_version)))
+    // Not used by the mod: since 26.4 the key mapping module depends on it, and
+    // include() takes no transitive modules, so without it the loader refuses
+    // to start unless Fabric API or a mod that bundles it (Iris) is there.
+    include(implementation(fabricApi.module('fabric-screen-api-v1', fabric_api_version)))
 
     // Optional integrations, compiled against only. To test them, drop the
     // regular jars into the run's mods/ folder, as on NeoForge.

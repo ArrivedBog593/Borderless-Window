@@ -69,7 +69,7 @@ Todos los ajustes visuales vienen por defecto en el comportamiento normal del ju
 
 ## Requisitos
 
-- Minecraft **26.4**
+- Minecraft **26.4** o **26.4.1** (el mismo jar)
 - **NeoForge** 26.4.0.25-beta+ (por ahora 26.4 solo tiene betas), o **Fabric Loader** 0.20.0+ (no requiere Fabric API)
 - (Opcional) **Sodium 0.9.4+** para la integración con el menú de video
 - (Opcional, Fabric) **Mod Menu**, para abrir también la configuración desde su lista de mods

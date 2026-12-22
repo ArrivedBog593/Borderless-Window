@@ -69,7 +69,7 @@ Every visual setting defaults to vanilla behavior, so installing or updating the
 
 ## Requirements
 
-- Minecraft **26.4**
+- Minecraft **26.4** or **26.4.1** (the same jar)
 - **NeoForge** 26.4.0.25-beta+ (26.4 has only betas so far), or **Fabric Loader** 0.20.0+ (Fabric API not required)
 - (Optional) **Sodium 0.9.4+** for the video settings integration
 - (Optional, Fabric) **Mod Menu**, to also open the config from its mod list

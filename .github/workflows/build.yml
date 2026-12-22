@@ -43,6 +43,7 @@ jobs:
       mod_version: ${{ steps.gradle_props.outputs.mod_version }}
       minecraft_version: ${{ steps.gradle_props.outputs.minecraft_version }}
       java_version: ${{ steps.gradle_props.outputs.java_version }}
+      curseforge_minecraft_versions: ${{ steps.gradle_props.outputs.curseforge_minecraft_versions }}
       loaders: ${{ steps.loaders.outputs.loaders }}
     steps:
       - name: Checkout
@@ -57,6 +58,10 @@ jobs:
             [ -n "$value" ] || { echo "$key not found in gradle.properties"; exit 1; }
             echo "$key=$value" >> "$GITHUB_OUTPUT"
           done
+          # Optional: every Minecraft version the CurseForge files are marked
+          # for, when the jar runs on more than the one it is built against.
+          versions=$(grep -E "^curseforge_minecraft_versions=" gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]' || true)
+          echo "curseforge_minecraft_versions=${versions:-$(grep -E '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')}" >> "$GITHUB_OUTPUT"
           # The Java Gradle itself runs on, which can be newer than the one
           # the jar is compiled for (Loom 1.19+ needs 25).
           daemon=$(grep -E "^toolchainVersion=" gradle/gradle-daemon-jvm.properties | cut -d= -f2 | tr -d '[:space:]')
@@ -170,6 +175,7 @@ jobs:
           DISPATCH_TYPE: ${{ inputs.curseforge }}
           MOD_VERSION: ${{ needs.build.outputs.mod_version }}
           MC: ${{ needs.build.outputs.minecraft_version }}
+          MC_VERSIONS: ${{ needs.build.outputs.curseforge_minecraft_versions }}
           JAVA: ${{ needs.build.outputs.java_version }}
           LOADER: ${{ matrix.loader }}
         run: |
@@ -237,12 +243,12 @@ jobs:
             --arg changelog "$CHANGELOG" \
             --arg type "$RELEASE_TYPE" \
             --arg name "$name" \
-            --arg mc "$MC" \
+            --arg mc "$MC_VERSIONS" \
             --arg loader "$LOADER_NAME" \
             --arg java "Java $JAVA" \
             --argjson relations "$RELATIONS" \
             '{changelog: $changelog, changelogType: "markdown", releaseType: $type, displayName: $name,
-              gameVersionNames: [$mc, $java, $loader, "Client"],
+              gameVersionNames: (($mc | split(",")) + [$java, $loader, "Client"]),
               relations: {projects: $relations}}')
 
           # The tag goes up BEFORE the upload and comes back down if the upload fails. The other way round, an
