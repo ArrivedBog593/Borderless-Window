@@ -4,10 +4,12 @@ import com.github.arrivedbog593.borderlesswindow.config.BorderlessConfigScreen;
 import com.github.arrivedbog593.borderlesswindow.fps.IdleFpsState;
 import com.github.arrivedbog593.borderlesswindow.general.BorderlessHandler;
 import com.github.arrivedbog593.borderlesswindow.general.ScreenMode;
+import com.github.arrivedbog593.borderlesswindow.visual.BrightnessState;
 import com.mojang.serialization.Codec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -32,9 +34,10 @@ import java.util.List;
  * <p>
  * 1. The Fullscreen toggle becomes a Screen Mode selector (Windowed /
  *    Borderless / Fullscreen), the setting the mod replaces it with.
- * 2. A "Borderless Window..." button at the end opens the full config
+ * 2. Brightness gets the mod's longer range (see BrightnessState).
+ * 3. A "Borderless Window..." button at the end opens the full config
  *    screen.
- * 3. Options the mod's settings take over are greyed out while they do:
+ * 4. Options the mod's settings take over are greyed out while they do:
  *    Fullscreen Resolution outside Fullscreen, Reduce FPS When while the
  *    Idle FPS Limit is on.
  * <p>
@@ -51,9 +54,17 @@ import java.util.List;
 @Mixin(VideoSettingsScreen.class)
 public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
 
+    @Unique
+    private static final OptionInstance.IntRange BORDERLESSWINDOW$BRIGHTNESS_RANGE =
+            new OptionInstance.IntRange(BrightnessState.MIN, BrightnessState.MAX);
+
     /** This screen's selector, to find its button again in tick(). */
     @Unique
     private OptionInstance<ScreenMode> borderlesswindow$screenMode;
+
+    /** This screen's Brightness slider, kept in step the same way. */
+    @Unique
+    private OptionInstance<Integer> borderlesswindow$brightness;
 
     /** Vanilla's Fullscreen Resolution slider, greyed out outside Fullscreen. */
     @Unique
@@ -94,8 +105,27 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
             this.borderlesswindow$screenMode.set(BorderlessHandler.getCurrentMode());
             modeButton.setValue(BorderlessHandler.getCurrentMode());
         }
+        borderlesswindow$updateBrightness();
         borderlesswindow$updateResolution();
         borderlesswindow$updateInactivityLimit();
+    }
+
+    /**
+     * Same for Brightness, which the mod's config screen also has: coming
+     * back from there does not rebuild this one's widgets either. Moving
+     * the slider sets the option behind it too.
+     */
+    @Unique
+    private void borderlesswindow$updateBrightness() {
+        if (this.list == null || this.borderlesswindow$brightness == null) {
+            return;
+        }
+        int level = BrightnessState.getLevel();
+        if (this.borderlesswindow$brightness.get() != level
+                && this.list.findOption(this.borderlesswindow$brightness) instanceof AbstractSliderButton slider) {
+            ((AbstractSliderButtonInvoker) slider).borderlesswindow$setValue(
+                    BORDERLESSWINDOW$BRIGHTNESS_RANGE.toSliderValue(level));
+        }
     }
 
     /**
@@ -162,8 +192,9 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
     }
 
     /**
-     * Swaps vanilla's Fullscreen toggle for the Screen Mode selector, in
-     * place, so it keeps its spot in the grid. Vanilla builds the small
+     * Swaps vanilla's Fullscreen toggle for the Screen Mode selector, and
+     * its Brightness for the longer one, in place, so they keep their spot
+     * in the grid. Vanilla builds the small
      * options as one array and hands it to addSmall.
      * <p>
      * Also drops vanilla's Exclusive Fullscreen toggle: the selector sets it
@@ -173,12 +204,15 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
     @ModifyArg(method = "addOptions",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/components/OptionsList;addSmall([Lnet/minecraft/client/OptionInstance;)V"))
-    private OptionInstance<?>[] borderlesswindow$replaceFullscreen(OptionInstance<?>[] smallOptions) {
+    private OptionInstance<?>[] borderlesswindow$replaceOptions(OptionInstance<?>[] smallOptions) {
         List<OptionInstance<?>> replaced = new ArrayList<>(smallOptions.length);
         for (OptionInstance<?> option : smallOptions) {
             if (option == this.options.fullscreen()) {
                 this.borderlesswindow$screenMode = borderlesswindow$screenModeOption();
                 replaced.add(this.borderlesswindow$screenMode);
+            } else if (option == this.options.gamma()) {
+                this.borderlesswindow$brightness = borderlesswindow$brightnessOption();
+                replaced.add(this.borderlesswindow$brightness);
             } else if (option != this.options.exclusiveFullscreen()) {
                 replaced.add(option);
             }
@@ -226,5 +260,24 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
                         Codec.STRING.xmap(ScreenMode::valueOf, ScreenMode::name)),
                 BorderlessHandler.getCurrentMode(),
                 BorderlessHandler::setMode);
+    }
+
+    /** The slider only applies in memory while dragged: save on leaving. */
+    @Inject(method = "removed", at = @At("TAIL"))
+    private void borderlesswindow$saveBrightness(CallbackInfo ci) {
+        BrightnessState.persist();
+    }
+
+    /** Built fresh on every screen init, like the selector above. */
+    @Unique
+    private static OptionInstance<Integer> borderlesswindow$brightnessOption() {
+        return new OptionInstance<>(
+                "options.gamma",
+                OptionInstance.cachedConstantTooltip(
+                        Component.translatable("borderlesswindow.options.brightness.tooltip")),
+                (caption, value) -> Options.genericValueLabel(caption, BrightnessState.format(value)),
+                BORDERLESSWINDOW$BRIGHTNESS_RANGE,
+                BrightnessState.getLevel(),
+                BrightnessState::applyLevel);
     }
 }

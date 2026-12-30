@@ -1,25 +1,26 @@
 package com.github.arrivedbog593.borderlesswindow.fps;
 
 /**
- * Corner of the screen where the FPS overlay is drawn. The two booleans
- * are consumed by FpsOverlay to compute the anchor: text grows downward
- * from top corners and upward from bottom corners, and is right-aligned
- * on right corners.
+ * Where on the screen the FPS overlay is drawn. FpsOverlay anchors it with
+ * these two: text grows downward from the top and upward from the bottom,
+ * and the horizontal share places it at the left (0), center or right (1).
+ * There is no bottom center: the hotbar is there.
  */
 public enum FpsOverlayPosition {
-    TOP_LEFT("borderlesswindow.fps_overlay_position.top_left", true, true),
-    TOP_RIGHT("borderlesswindow.fps_overlay_position.top_right", true, false),
-    BOTTOM_LEFT("borderlesswindow.fps_overlay_position.bottom_left", false, true),
-    BOTTOM_RIGHT("borderlesswindow.fps_overlay_position.bottom_right", false, false);
+    TOP_LEFT("borderlesswindow.fps_overlay_position.top_left", true, 0.0F),
+    TOP_CENTER("borderlesswindow.fps_overlay_position.top_center", true, 0.5F),
+    TOP_RIGHT("borderlesswindow.fps_overlay_position.top_right", true, 1.0F),
+    BOTTOM_LEFT("borderlesswindow.fps_overlay_position.bottom_left", false, 0.0F),
+    BOTTOM_RIGHT("borderlesswindow.fps_overlay_position.bottom_right", false, 1.0F);
 
     private final String translationKey;
     private final boolean top;
-    private final boolean left;
+    private final float horizontal;
 
-    FpsOverlayPosition(String translationKey, boolean top, boolean left) {
+    FpsOverlayPosition(String translationKey, boolean top, float horizontal) {
         this.translationKey = translationKey;
         this.top = top;
-        this.left = left;
+        this.horizontal = horizontal;
     }
 
     public String getTranslationKey() {
@@ -30,7 +31,8 @@ public enum FpsOverlayPosition {
         return top;
     }
 
-    public boolean isLeft() {
-        return left;
+    /** Share of the free width left of the text: 0, 0.5 or 1. */
+    public float getHorizontal() {
+        return horizontal;
     }
 }
