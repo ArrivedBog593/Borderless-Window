@@ -187,16 +187,18 @@ jobs:
           # (error 1002, "Expected Integer but got String"). Chloride (SrRapero720, Fabric, Forge and NeoForge) is
           # incompatible on both loaders: it also replaces Sodium's Fullscreen option and takes over F11, and with both
           # installed Sodium crashes at the title screen. The jar declares it too (neoforge.mods.toml, fabric.mod.json
-          # "breaks"), so the loader refuses to start; this relation warns before the install. Keep the project's
-          # Default Relations to what fits every loader (Sodium, Chloride): the API docs do not say whether defaults
-          # get merged into files uploaded with their own relations.
+          # "breaks"), so the loader refuses to start; this relation warns before the install. Sodium Extras (txnimc,
+          # CurseForge slug magnesium-extras) is declared the same way: it does not crash, but does the same things.
+          # Keep the project's Default Relations to what fits every loader (Sodium, Chloride, Sodium Extras): the API docs
+          # do not say whether defaults get merged into files uploaded with their own relations.
           SODIUM='{"slug": "sodium", "projectID": 394468, "type": "optionalDependency"}'
           MODMENU='{"slug": "modmenu", "projectID": 308702, "type": "optionalDependency"}'
           BORDERLESS='{"slug": "borderless", "projectID": 378979, "type": "incompatible"}'
           CHLORIDE='{"slug": "chloride", "projectID": 931925, "type": "incompatible"}'
+          EXTRAS='{"slug": "magnesium-extras", "projectID": 558905, "type": "incompatible"}'
           case "$LOADER" in
-            fabric)   LOADER_NAME=Fabric;   RELATIONS="[$SODIUM, $MODMENU, $CHLORIDE]" ;;
-            neoforge) LOADER_NAME=NeoForge; RELATIONS="[$SODIUM, $BORDERLESS, $CHLORIDE]" ;;
+            fabric)   LOADER_NAME=Fabric;   RELATIONS="[$SODIUM, $MODMENU, $CHLORIDE, $EXTRAS]" ;;
+            neoforge) LOADER_NAME=NeoForge; RELATIONS="[$SODIUM, $BORDERLESS, $CHLORIDE, $EXTRAS]" ;;
             *) echo "Unknown loader $LOADER"; exit 1 ;;
           esac
 

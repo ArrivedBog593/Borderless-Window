@@ -150,7 +150,8 @@ public final class DistanceState {
      * - glowing entities: the glow (a Spectral Arrow hit, the effect, a
      *   team color) exists to keep them visible from afar;
      * - floating text: armor stands with a visible name and text displays,
-     *   which servers and maps use for holograms and labels.
+     *   which servers and maps use for holograms and labels;
+     * - whatever the player put in AlwaysDrawnList.
      */
     public static int entityCap(Entity entity) {
         if (!entityCapsActive || entity instanceof Player || entity.isCurrentlyGlowing()
@@ -158,14 +159,16 @@ public final class DistanceState {
                 || entity instanceof ArmorStand && entity.isCustomNameVisible()) {
             return DEFAULT;
         }
-        return effective(categoryOf(entity));
+        int cap = effective(categoryOf(entity));
+        return cap != DEFAULT && AlwaysDrawnList.contains(entity) ? DEFAULT : cap;
     }
 
     /**
      * The cap for one block entity, or DEFAULT. Always drawn: beacons and
      * End portals and gateways (TheEndGatewayBlockEntity extends
      * TheEndPortalBlockEntity), landmarks meant to be seen from far away;
-     * and moving piston blocks, which would vanish mid-push.
+     * moving piston blocks, which would vanish mid-push; and whatever the
+     * player put in AlwaysDrawnList.
      */
     public static int blockEntityCap(BlockEntity blockEntity) {
         if (!blockEntityCapsActive || blockEntity instanceof BeaconBlockEntity
@@ -173,7 +176,8 @@ public final class DistanceState {
                 || blockEntity instanceof PistonMovingBlockEntity) {
             return DEFAULT;
         }
-        return effective(categoryOf(blockEntity));
+        int cap = effective(categoryOf(blockEntity));
+        return cap != DEFAULT && AlwaysDrawnList.contains(blockEntity) ? DEFAULT : cap;
     }
 
     /**
