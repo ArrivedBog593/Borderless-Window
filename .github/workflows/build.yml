@@ -1,14 +1,15 @@
 name: Build and release
 
-# Builds every push, and publishes what is new:
+# Builds every push, and nothing else. To publish, write one of these in the
+# message of the last commit pushed, or run it by hand:
 #
-#  - A mod_version that has no GitHub Release yet is released: the tag
+#  - [release] releases mod_version, if it has no GitHub Release yet: the tag
 #    v<mod_version>+mc<minecraft_version> and a GitHub Release with the jars and
-#    changelogs/changelog-<mod_version>.md as its text. So to release, change
-#    mod_version, write its changelog and push both together. No tag by hand.
-#  - [curseforge] in the message of the last commit pushed uploads that release
-#    to CurseForge. [curseforge beta] and [curseforge alpha] set the release
-#    type.
+#    changelogs/changelog-<mod_version>.md as its text. No tag by hand.
+#  - [curseforge] does the same and uploads the jars of that release to
+#    CurseForge. [curseforge beta] and [curseforge alpha] set the release type.
+#
+# Anywhere in the message counts: do not write them to talk about them.
 #
 # What is already published is never published again, so any run can be
 # repeated.
@@ -21,8 +22,8 @@ on:
     branches:
       - "NeoFabric/**"
       - "Fabric/**"
-    # Everything but the documentation. A changelog does count: a release that
-    # stopped because it was missing goes on once it is pushed.
+    # Everything but the documentation. A changelog does count: it can be the
+    # last commit before a release.
     paths:
       - "**"
       - "!**.md"
@@ -34,7 +35,7 @@ on:
       - "Fabric/**"
   # Run by hand (Actions > Build and release > Run workflow) to publish what is
   # already pushed: an empty [curseforge] commit changes no files, so nothing
-  # runs. It also releases a version that has no release yet, as a push does.
+  # runs. With it on "none" it only releases, as [release] does.
   workflow_dispatch:
     inputs:
       curseforge:
@@ -96,6 +97,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MOD_VERSION: ${{ steps.gradle_props.outputs.mod_version }}
           MC: ${{ steps.gradle_props.outputs.minecraft_version }}
+          # The publish-curseforge job looks for its word in the same way, so that
+          # what it uploads is always released.
+          PUBLISH: >-
+            ${{ github.event_name == 'workflow_dispatch'
+            || contains(github.event.head_commit.message, '[release]')
+            || contains(github.event.head_commit.message, '[curseforge') }}
         run: |
           set -euo pipefail
           # Both numbers: the Minecraft version tells the branches apart, which
@@ -109,11 +116,11 @@ jobs:
             *)   prerelease=false ;;
           esac
 
-          case "$GITHUB_EVENT_NAME:$GITHUB_REF:$prerelease" in
+          case "$PUBLISH:$GITHUB_EVENT_NAME:$GITHUB_REF:$prerelease" in
             # A Test/ branch releases only by hand, and only prereleases.
-            push:refs/heads/NeoFabric/* | push:refs/heads/Fabric/* | \
-            workflow_dispatch:refs/heads/NeoFabric/* | workflow_dispatch:refs/heads/Fabric/* | \
-            workflow_dispatch:refs/heads/Test/*:true)
+            true:push:refs/heads/NeoFabric/* | true:push:refs/heads/Fabric/* | \
+            true:workflow_dispatch:refs/heads/NeoFabric/* | true:workflow_dispatch:refs/heads/Fabric/* | \
+            true:workflow_dispatch:refs/heads/Test/*:true)
               # Only a 404 means that there is no release: any other error
               # stops here. A "+" in a URL has to be written as %2B.
               status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
