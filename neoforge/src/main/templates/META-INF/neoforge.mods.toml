@@ -56,3 +56,23 @@ reason="Chloride and Borderless Window both replace Sodium's Fullscreen option w
 versionRange="[0,)"
 ordering="NONE"
 side="CLIENT"
+
+# Sodium Extras (txnimc, id sodiumextras up to 1.0.8) runs next to this mod
+# without crashing (tested on 1.21.1 with 2.0.3 and Sodium 0.8.15), but does
+# the same things: borderless window and F11, FPS overlay, True Darkness, fog,
+# cloud height and entity distances. With both, each has two owners.
+[[dependencies.${mod_id}]]
+modId="sodium_extras"
+type="incompatible"
+reason="Sodium Extras and Borderless Window do the same things (borderless window and F11, FPS overlay, darkness, fog, draw distances). Keep only one of the two."
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="sodiumextras"
+type="incompatible"
+reason="Sodium Extras and Borderless Window do the same things (borderless window and F11, FPS overlay, darkness, fog, draw distances). Keep only one of the two."
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"

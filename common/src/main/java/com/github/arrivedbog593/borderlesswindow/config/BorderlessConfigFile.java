@@ -6,6 +6,7 @@ import com.github.arrivedbog593.borderlesswindow.camera.DistortionState;
 import com.github.arrivedbog593.borderlesswindow.camera.FovState;
 import com.github.arrivedbog593.borderlesswindow.camera.ZoomMode;
 import com.github.arrivedbog593.borderlesswindow.camera.ZoomState;
+import com.github.arrivedbog593.borderlesswindow.distance.AlwaysDrawnList;
 import com.github.arrivedbog593.borderlesswindow.distance.DistanceCategory;
 import com.github.arrivedbog593.borderlesswindow.distance.DistanceState;
 import com.github.arrivedbog593.borderlesswindow.enchantment.EnchantmentLevelState;
@@ -30,6 +31,7 @@ import com.github.arrivedbog593.borderlesswindow.visual.NametagState;
 import com.github.arrivedbog593.borderlesswindow.visual.NightVisionMode;
 import com.github.arrivedbog593.borderlesswindow.visual.ScreenEffectState;
 import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
+import com.github.arrivedbog593.borderlesswindow.visual.BrightnessState;
 import com.github.arrivedbog593.borderlesswindow.visual.SkyState;
 import com.github.arrivedbog593.borderlesswindow.visual.StatusEffectState;
 import com.google.gson.Gson;
@@ -47,6 +49,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Minimal persistence in config/borderlesswindow.json. Stores the current
@@ -68,6 +72,9 @@ import java.nio.file.StandardCopyOption;
  * fields and fall back to those defaults -- no migration needed.
  */
 public final class BorderlessConfigFile {
+
+    /** Kept apart from Data, like the distances: read leniently by hand. */
+    private static final String ALWAYS_DRAWN_KEY = "distance_always_drawn";
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -99,6 +106,8 @@ public final class BorderlessConfigFile {
         String fps_overlay_position = FpsOverlayPosition.TOP_LEFT.name();
         boolean fps_overlay_memory = false;
         boolean fps_overlay_gpu = false;
+        int fps_overlay_margin = FpsOverlayState.DEFAULT_MARGIN;
+        boolean fps_overlay_background = false;
         int unfocused_fps_limit = UnfocusedFpsState.OFF;
         int unfocused_volume = UnfocusedVolumeState.DEFAULT_PERCENT;
         boolean minimized_skip_render = false;
@@ -141,6 +150,7 @@ public final class BorderlessConfigFile {
         boolean sky_weather = true;
         String beacon_beam = BeaconBeamMode.NORMAL.name();
         boolean hud_held_item_name = true;
+        boolean hud_transparent_chat = false;
         boolean toast_advancements = true;
         boolean toast_recipes = true;
         boolean toast_tutorial = true;
@@ -153,12 +163,19 @@ public final class BorderlessConfigFile {
         String night_vision = NightVisionMode.FLICKER.name();
         boolean effect_particles_own = true;
         String nametags = NametagMode.ALL.name();
+        int brightness_extra = 0;
+        boolean darkness_overworld = true;
+        boolean darkness_nether = false;
+        boolean darkness_end = false;
+        boolean darkness_other = false;
+        boolean darkness_moon_phases = true;
     }
 
     public record LoadedConfig(ScreenMode screenMode, F11Mode f11Mode,
                                FpsOverlayMode fpsOverlayMode,
                                FpsOverlayPosition fpsOverlayPosition,
                                boolean fpsOverlayMemory, boolean fpsOverlayGpu,
+                               int fpsOverlayMargin, boolean fpsOverlayBackground,
                                int unfocusedFpsLimit, int unfocusedVolume,
                                boolean minimizedSkipRender,
                                int idleFpsDelay, int idleFpsLimit,
@@ -175,21 +192,24 @@ public final class BorderlessConfigFile {
                                int distortionPortal, int distortionNausea,
                                int fovSpeed, int fovFlying,
                                int fovBow, int fovFluid,
-                               int[] distances,
+                               int[] distances, List<String> alwaysDrawn,
                                ZoomMode zoomMode, int zoomLevel,
                                boolean zoomScroll, boolean zoomSmooth,
                                boolean zoomHideHand, boolean zoomHideHud,
                                int fogTerrainStart,
                                boolean sunMoon, boolean stars, boolean weather,
                                BeaconBeamMode beaconBeamMode,
-                               boolean heldItemName,
+                               boolean heldItemName, boolean chatTransparent,
                                boolean advancementToasts, boolean recipeToasts,
                                boolean tutorialToasts, boolean unverifiedChatToast,
                                boolean narratorToast, boolean packDownloadToast,
                                boolean fastLanguageReload,
                                int fireHeight, boolean totemAnimation,
                                NightVisionMode nightVisionMode, boolean ownEffectParticles,
-                               NametagMode nametagMode) {
+                               NametagMode nametagMode,
+                               int brightnessExtra, boolean overworldDark,
+                               boolean netherDark, boolean endDark,
+                               boolean otherDark, boolean moonPhases) {
     }
 
     private BorderlessConfigFile() {
@@ -224,6 +244,7 @@ public final class BorderlessConfigFile {
                 parseOrDefault(FpsOverlayPosition.class, data.fps_overlay_position,
                         FpsOverlayPosition.TOP_LEFT),
                 data.fps_overlay_memory, data.fps_overlay_gpu,
+                data.fps_overlay_margin, data.fps_overlay_background,
                 data.unfocused_fps_limit, data.unfocused_volume,
                 data.minimized_skip_render,
                 data.idle_fps_delay, data.idle_fps_limit,
@@ -239,21 +260,23 @@ public final class BorderlessConfigFile {
                         EnchantmentLevelStyle.MIXED),
                 data.distortion_portal, data.distortion_nausea,
                 data.fov_speed, data.fov_flying, data.fov_bow, data.fov_fluid,
-                readDistances(json),
+                readDistances(json), readAlwaysDrawn(json),
                 parseOrDefault(ZoomMode.class, data.zoom_mode, ZoomMode.HOLD),
                 data.zoom_level, data.zoom_scroll, data.zoom_smooth,
                 data.zoom_hide_hand, data.zoom_hide_hud,
                 data.fog_terrain_start,
                 data.sky_sun_moon, data.sky_stars, data.sky_weather,
                 parseOrDefault(BeaconBeamMode.class, data.beacon_beam, BeaconBeamMode.NORMAL),
-                data.hud_held_item_name,
+                data.hud_held_item_name, data.hud_transparent_chat,
                 data.toast_advancements, data.toast_recipes, data.toast_tutorial,
                 data.toast_unverified_chat, data.toast_narrator, data.toast_pack_download,
                 data.fast_language_reload,
                 data.overlay_fire_height, data.overlay_totem,
                 parseOrDefault(NightVisionMode.class, data.night_vision, NightVisionMode.FLICKER),
                 data.effect_particles_own,
-                parseOrDefault(NametagMode.class, data.nametags, NametagMode.ALL));
+                parseOrDefault(NametagMode.class, data.nametags, NametagMode.ALL),
+                data.brightness_extra, data.darkness_overworld, data.darkness_nether,
+                data.darkness_end, data.darkness_other, data.darkness_moon_phases);
     }
 
     /**
@@ -279,6 +302,8 @@ public final class BorderlessConfigFile {
         data.fps_overlay_position = FpsOverlayState.getPosition().name();
         data.fps_overlay_memory = FpsOverlayState.isMemoryEnabled();
         data.fps_overlay_gpu = FpsOverlayState.isGpuEnabled();
+        data.fps_overlay_margin = FpsOverlayState.getMargin();
+        data.fps_overlay_background = FpsOverlayState.isBackgroundEnabled();
         data.unfocused_fps_limit = UnfocusedFpsState.getLimit();
         data.unfocused_volume = UnfocusedVolumeState.getPercent();
         data.minimized_skip_render = MinimizedRenderState.isEnabled();
@@ -319,6 +344,7 @@ public final class BorderlessConfigFile {
         data.sky_weather = SkyState.isWeatherEnabled();
         data.beacon_beam = SkyState.getBeaconBeamMode().name();
         data.hud_held_item_name = HudState.isHeldItemNameEnabled();
+        data.hud_transparent_chat = HudState.isChatTransparent();
         data.toast_advancements = ToastState.isAdvancementsEnabled();
         data.toast_recipes = ToastState.isRecipesEnabled();
         data.toast_tutorial = ToastState.isTutorialEnabled();
@@ -331,10 +357,17 @@ public final class BorderlessConfigFile {
         data.night_vision = StatusEffectState.getNightVisionMode().name();
         data.effect_particles_own = StatusEffectState.isOwnParticlesEnabled();
         data.nametags = NametagState.getMode().name();
+        data.brightness_extra = BrightnessState.getExtra();
+        data.darkness_overworld = BrightnessState.isOverworldDark();
+        data.darkness_nether = BrightnessState.isNetherDark();
+        data.darkness_end = BrightnessState.isEndDark();
+        data.darkness_other = BrightnessState.isOtherDark();
+        data.darkness_moon_phases = BrightnessState.isMoonPhasesEnabled();
         JsonObject json = GSON.toJsonTree(data).getAsJsonObject();
         for (DistanceCategory category : DistanceCategory.values()) {
             json.addProperty(category.configKey(), DistanceState.get(category));
         }
+        json.add(ALWAYS_DRAWN_KEY, GSON.toJsonTree(AlwaysDrawnList.getEntries()));
         write(GSON.toJson(json));
     }
 
@@ -359,6 +392,27 @@ public final class BorderlessConfigFile {
             }
         }
         return distances;
+    }
+
+    /** The texts in the list; anything else in it is skipped, and logged. */
+    private static List<String> readAlwaysDrawn(JsonObject json) {
+        List<String> entries = new ArrayList<>();
+        JsonElement value = json.get(ALWAYS_DRAWN_KEY);
+        if (value == null) {
+            return entries;
+        }
+        if (!value.isJsonArray()) {
+            LOGGER.warn("Ignoring {} in {}: not a list", ALWAYS_DRAWN_KEY, PATH);
+            return entries;
+        }
+        for (JsonElement entry : value.getAsJsonArray()) {
+            if (entry.isJsonPrimitive()) {
+                entries.add(entry.getAsString());
+            } else {
+                LOGGER.warn("Ignoring an entry of {} in {}: not text", ALWAYS_DRAWN_KEY, PATH);
+            }
+        }
+        return entries;
     }
 
     /**
