@@ -42,6 +42,8 @@
     "modmenu": "*"
   },
   "breaks": {
-    "chloride": "*"
+    "chloride": "*",
+    "sodium_extras": "*",
+    "sodiumextras": "*"
   }
 }

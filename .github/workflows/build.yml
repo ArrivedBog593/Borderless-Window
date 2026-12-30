@@ -1,5 +1,18 @@
-name: Build
+name: Build and release
 
+# Builds every push, and publishes what is new:
+#
+#  - A mod_version that has no GitHub Release yet is released: the tag
+#    v<mod_version>+mc<minecraft_version> and a GitHub Release with the jars and
+#    changelogs/changelog-<mod_version>.md as its text. So to release, change
+#    mod_version, write its changelog and push both together. No tag by hand.
+#  - [curseforge] in the message of the last commit pushed uploads that release
+#    to CurseForge. [curseforge beta] and [curseforge alpha] set the release
+#    type.
+#
+# What is already published is never published again, so any run can be
+# repeated.
+#
 # One branch per Minecraft version (NeoFabric/1.21.1, NeoFabric/26.1.2...),
 # each building every loader it supports. This file reads the versions from
 # gradle.properties, so it is the same on every branch.
@@ -8,16 +21,20 @@ on:
     branches:
       - "NeoFabric/**"
       - "Fabric/**"
-    paths-ignore:
-      - "**.md"
-      - "LICENSE"
+    # Everything but the documentation. A changelog does count: a release that
+    # stopped because it was missing goes on once it is pushed.
+    paths:
+      - "**"
+      - "!**.md"
+      - "!LICENSE"
+      - "changelogs/**"
   pull_request:
     branches:
       - "NeoFabric/**"
       - "Fabric/**"
-  # Run by hand (Actions > Build > Run workflow) to publish what is already
-  # pushed: an empty [curseforge] commit changes no files, so paths-ignore
-  # skips it and nothing runs.
+  # Run by hand (Actions > Build and release > Run workflow) to publish what is
+  # already pushed: an empty [curseforge] commit changes no files, so nothing
+  # runs. It also releases a version that has no release yet, as a push does.
   workflow_dispatch:
     inputs:
       curseforge:
@@ -45,6 +62,9 @@ jobs:
       java_version: ${{ steps.gradle_props.outputs.java_version }}
       curseforge_minecraft_versions: ${{ steps.gradle_props.outputs.curseforge_minecraft_versions }}
       loaders: ${{ steps.loaders.outputs.loaders }}
+      tag: ${{ steps.plan.outputs.tag }}
+      release: ${{ steps.plan.outputs.release }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,6 +86,66 @@ jobs:
           # the jar is compiled for (Loom 1.19+ needs 25).
           daemon=$(grep -E "^toolchainVersion=" gradle/gradle-daemon-jvm.properties | cut -d= -f2 | tr -d '[:space:]')
           echo "daemon_java_version=${daemon:-$(grep -E '^java_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')}" >> "$GITHUB_OUTPUT"
+
+      # What this run has to publish, decided before the build: a missing
+      # changelog or a wrong tag should fail in twenty seconds, not in four
+      # minutes.
+      - name: Decide what to publish
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOD_VERSION: ${{ steps.gradle_props.outputs.mod_version }}
+          MC: ${{ steps.gradle_props.outputs.minecraft_version }}
+        run: |
+          set -euo pipefail
+          # Both numbers: the Minecraft version tells the branches apart, which
+          # can release the same mod version.
+          tag="v$MOD_VERSION+mc$MC"
+          release=false
+
+          # A hyphen in the mod version marks a prerelease (1.12.2-beta.1).
+          case "$MOD_VERSION" in
+            *-*) prerelease=true ;;
+            *)   prerelease=false ;;
+          esac
+
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF:$prerelease" in
+            # A Test/ branch releases only by hand, and only prereleases.
+            push:refs/heads/NeoFabric/* | push:refs/heads/Fabric/* | \
+            workflow_dispatch:refs/heads/NeoFabric/* | workflow_dispatch:refs/heads/Fabric/* | \
+            workflow_dispatch:refs/heads/Test/*:true)
+              # Only a 404 means that there is no release: any other error
+              # stops here. A "+" in a URL has to be written as %2B.
+              status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/${tag//+/%2B}")
+              case "$status" in
+                200) ;;
+                404) release=true ;;
+                *) echo "::error::Could not check whether $tag is released (HTTP $status)."; exit 1 ;;
+              esac
+
+              # The commit of the tag, if there is one. An annotated tag has a
+              # second line, ending in ^{}, with the commit.
+              tagged=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)
+
+              if [ "$release" = true ]; then
+                if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+                  echo "::error::$tag has no release, but its tag is on another commit ($tagged). Re-run the run of that commit, or delete the tag."
+                  exit 1
+                fi
+                if [ ! -s "changelogs/changelog-$MOD_VERSION.md" ]; then
+                  echo "::error::changelogs/changelog-$MOD_VERSION.md is missing or empty. Write it to release $MOD_VERSION."
+                  exit 1
+                fi
+              fi
+              ;;
+          esac
+
+          {
+            echo "tag=$tag"
+            echo "release=$release"
+            echo "prerelease=$prerelease"
+          } | tee -a "$GITHUB_OUTPUT"
 
       # Both JDKs, read from the branch: the one the jar is compiled for
       # (java_version) and the one Gradle runs on. The last one listed
@@ -107,8 +187,8 @@ jobs:
           JAVA: ${{ steps.gradle_props.outputs.java_version }}
         run: ./gradlew build "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_X64"
 
-      # Named exactly, like in release.yml: a glob would also pick up a
-      # sources or javadoc jar the day the build starts producing one.
+      # Named exactly: a glob would also pick up a sources or
+      # javadoc jar the day the build starts producing one.
       - name: Collect jars
         env:
           MOD_VERSION: ${{ steps.gradle_props.outputs.mod_version }}
@@ -129,6 +209,67 @@ jobs:
           path: dist/*.jar
           retention-days: 14
           if-no-files-found: error
+          overwrite: true # by a re-run of this job
+
+  # The tag and the GitHub Release. Apart from the build -- Gradle, its plugins
+  # and every dependency it downloads -- which must not run with a token that
+  # can write to this repository.
+  release:
+    needs: build
+    if: ${{ needs.build.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    # Two pushes in a row can both find the version unreleased: the second one
+    # waits, and then finds the release of the first.
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write # needed to push the tag and create the release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: borderlesswindow-dev
+          path: dist
+
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          TITLE: Borderless Window ${{ needs.build.outputs.mod_version }} for Minecraft ${{ needs.build.outputs.minecraft_version }}
+          NOTES: changelogs/changelog-${{ needs.build.outputs.mod_version }}.md
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          tagged=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -n1 | cut -f1)
+          if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::warning::$TAG was published meanwhile from another commit ($tagged): left as it was."
+            exit 0
+          fi
+
+          if [ -n "$tagged" ] && gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null | grep -qx false; then
+            echo "$TAG is already released"
+            exit 0
+          fi
+
+          if [ -z "$tagged" ]; then
+            git tag "$TAG"
+            git push origin "refs/tags/$TAG"
+          fi
+
+          # gh publishes the release once every jar is uploaded. If it fails,
+          # the tag made here goes away, so that a new run starts clean.
+          if ! gh release create "$TAG" dist/*.jar --verify-tag --title "$TITLE" --notes-file "$NOTES" "--prerelease=$PRERELEASE"; then
+            echo "::error::Could not create the release of $TAG."
+            if [ -z "$tagged" ]; then
+              git push --delete origin "refs/tags/$TAG" \
+                || echo "::error::Could not delete tag $TAG: delete it by hand before running again."
+            fi
+            exit 1
+          fi
 
   # Publishes the jars to CurseForge only when the pushed commit message contains [curseforge], optionally with a
   # release type: [curseforge], [curseforge beta] or [curseforge alpha], or when the workflow is run by hand with a
@@ -137,10 +278,12 @@ jobs:
   # CURSEFORGE_TOKEN secret and the CURSEFORGE_PROJECT_ID variable of the repository. It is its own job so only it gets
   # write access.
   publish-curseforge:
-    needs: build
+    needs: [build, release]
     if: >-
-      ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[curseforge'))
-      || (github.event_name == 'workflow_dispatch' && inputs.curseforge != 'none') }}
+      ${{ !cancelled() && needs.build.result == 'success'
+      && (needs.release.result == 'success' || needs.release.result == 'skipped')
+      && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[curseforge'))
+      || (github.event_name == 'workflow_dispatch' && inputs.curseforge != 'none')) }}
     runs-on: ubuntu-latest
     # One publish per branch at a time: a push and a manual run together
     # would both pass the tag check before either pushed its tag, and upload
@@ -161,11 +304,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: borderlesswindow-dev
-          path: dist
+      # The jar of the GitHub Release, not the one of this run, which can have
+      # later changes: the same version is the same file everywhere.
+      - name: Download the released jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          LOADER: ${{ matrix.loader }}
+        run: |
+          gh release download "$TAG" --dir dist --pattern "borderlesswindow-$LOADER-*.jar" \
+            || { echo "::error::$TAG has no GitHub Release with a $LOADER jar: only a released version is published."; exit 1; }
 
       - name: Publish to CurseForge
         env:
@@ -193,16 +341,18 @@ jobs:
           # (error 1002, "Expected Integer but got String"). Chloride (SrRapero720, Fabric, Forge and NeoForge) is
           # incompatible on both loaders: it also replaces Sodium's Fullscreen option and takes over F11, and with both
           # installed Sodium crashes at the title screen. The jar declares it too (neoforge.mods.toml, fabric.mod.json
-          # "breaks"), so the loader refuses to start; this relation warns before the install. Keep the project's
-          # Default Relations to what fits every loader (Sodium, Chloride): the API docs do not say whether defaults
-          # get merged into files uploaded with their own relations.
+          # "breaks"), so the loader refuses to start; this relation warns before the install. Sodium Extras (txnimc,
+          # CurseForge slug magnesium-extras) is declared the same way: it does not crash, but does the same things.
+          # Keep the project's Default Relations to what fits every loader (Sodium, Chloride, Sodium Extras): the API docs
+          # do not say whether defaults get merged into files uploaded with their own relations.
           SODIUM='{"slug": "sodium", "projectID": 394468, "type": "optionalDependency"}'
           MODMENU='{"slug": "modmenu", "projectID": 308702, "type": "optionalDependency"}'
           BORDERLESS='{"slug": "borderless", "projectID": 378979, "type": "incompatible"}'
           CHLORIDE='{"slug": "chloride", "projectID": 931925, "type": "incompatible"}'
+          EXTRAS='{"slug": "magnesium-extras", "projectID": 558905, "type": "incompatible"}'
           case "$LOADER" in
-            fabric)   LOADER_NAME=Fabric;   RELATIONS="[$SODIUM, $MODMENU, $CHLORIDE]" ;;
-            neoforge) LOADER_NAME=NeoForge; RELATIONS="[$SODIUM, $BORDERLESS, $CHLORIDE]" ;;
+            fabric)   LOADER_NAME=Fabric;   RELATIONS="[$SODIUM, $MODMENU, $CHLORIDE, $EXTRAS]" ;;
+            neoforge) LOADER_NAME=NeoForge; RELATIONS="[$SODIUM, $BORDERLESS, $CHLORIDE, $EXTRAS]" ;;
             *) echo "Unknown loader $LOADER"; exit 1 ;;
           esac
 
