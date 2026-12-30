@@ -239,7 +239,7 @@ public abstract class GameRendererMixin {
     /**
      * Night Vision's last 10 seconds (see NightVisionMode). Every reader of
      * the brightness goes through this static method: the lightmap
-     * (LightTexture), the fog and sky color (FogRenderer), and Iris's
+     * (LightmapRenderStateExtractor), the fog and sky color (FogRenderer), and Iris's
      * nightVision uniform for shaderpacks. Its callers only ask while the
      * effect is active, so getEffect is never null here; checked anyway,
      * in case a mod asks without it.

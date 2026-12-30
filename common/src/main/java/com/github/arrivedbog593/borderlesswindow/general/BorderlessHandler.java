@@ -5,6 +5,7 @@ import com.github.arrivedbog593.borderlesswindow.camera.DistortionState;
 import com.github.arrivedbog593.borderlesswindow.camera.FovState;
 import com.github.arrivedbog593.borderlesswindow.camera.ZoomState;
 import com.github.arrivedbog593.borderlesswindow.config.BorderlessConfigFile;
+import com.github.arrivedbog593.borderlesswindow.distance.AlwaysDrawnList;
 import com.github.arrivedbog593.borderlesswindow.distance.DistanceState;
 import com.github.arrivedbog593.borderlesswindow.enchantment.EnchantmentLevelState;
 import com.github.arrivedbog593.borderlesswindow.fps.FpsOverlayState;
@@ -12,6 +13,7 @@ import com.github.arrivedbog593.borderlesswindow.fps.IdleFpsState;
 import com.github.arrivedbog593.borderlesswindow.fps.MinimizedRenderState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedFpsState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedVolumeState;
+import com.github.arrivedbog593.borderlesswindow.visual.BrightnessState;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagState;
@@ -177,7 +179,8 @@ public final class BorderlessHandler {
         var config = BorderlessConfigFile.load();
         f11Target = config.f11Mode();
         FpsOverlayState.init(config.fpsOverlayMode(), config.fpsOverlayPosition(),
-                config.fpsOverlayMemory(), config.fpsOverlayGpu());
+                config.fpsOverlayMemory(), config.fpsOverlayGpu(),
+                config.fpsOverlayMargin(), config.fpsOverlayBackground());
         UnfocusedFpsState.init(config.unfocusedFpsLimit());
         UnfocusedVolumeState.init(config.unfocusedVolume());
         MinimizedRenderState.init(config.minimizedSkipRender());
@@ -188,7 +191,7 @@ public final class BorderlessHandler {
                 config.fogTerrainStart());
         SkyState.init(config.sunMoon(), config.stars(), config.weather(),
                 config.beaconBeamMode());
-        HudState.init(config.heldItemName());
+        HudState.init(config.heldItemName(), config.chatTransparent());
         LanguageState.init(config.fastLanguageReload());
         ToastState.init(config.advancementToasts(), config.recipeToasts(),
                 config.tutorialToasts(), config.unverifiedChatToast(),
@@ -197,12 +200,16 @@ public final class BorderlessHandler {
         ScreenEffectState.init(config);
         StatusEffectState.init(config.nightVisionMode(), config.ownEffectParticles());
         NametagState.init(config.nametagMode());
+        BrightnessState.init(config.brightnessExtra(), config.overworldDark(),
+                config.netherDark(), config.endDark(),
+                config.otherDark(), config.moonPhases());
         BobbingState.init(config.cameraBobMode(), config.handBob());
         EnchantmentLevelState.init(config.enchantmentLevelStyle());
         DistortionState.init(config.distortionPortal(), config.distortionNausea());
         FovState.init(config.fovSpeed(), config.fovFlying(),
                 config.fovBow(), config.fovFluid());
         DistanceState.init(config.distances());
+        AlwaysDrawnList.init(config.alwaysDrawn());
         ZoomState.init(config.zoomMode(), config.zoomLevel(),
                 config.zoomScroll(), config.zoomSmooth(),
                 config.zoomHideHand(), config.zoomHideHud());

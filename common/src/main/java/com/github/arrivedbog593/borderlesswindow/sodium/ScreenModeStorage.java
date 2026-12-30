@@ -25,6 +25,7 @@ import com.github.arrivedbog593.borderlesswindow.general.LanguageState;
 import com.github.arrivedbog593.borderlesswindow.general.ScreenMode;
 import com.github.arrivedbog593.borderlesswindow.general.ToastState;
 import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
+import com.github.arrivedbog593.borderlesswindow.visual.BrightnessState;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
@@ -82,6 +83,12 @@ public final class ScreenModeStorage {
     private boolean pendingFpsOverlayGpu = FpsOverlayState.isGpuEnabled();
     private boolean fpsOverlayGpuDirty = false;
 
+    private int pendingFpsOverlayMargin = FpsOverlayState.getMargin();
+    private boolean fpsOverlayMarginDirty = false;
+
+    private boolean pendingFpsOverlayBackground = FpsOverlayState.isBackgroundEnabled();
+    private boolean fpsOverlayBackgroundDirty = false;
+
     private int pendingUnfocusedFpsLimit = UnfocusedFpsState.getLimit();
     private boolean unfocusedFpsLimitDirty = false;
 
@@ -102,6 +109,24 @@ public final class ScreenModeStorage {
 
     private int pendingIdleFpsSecondLimit = IdleFpsState.getSecondLimit();
     private boolean idleFpsSecondLimitDirty = false;
+
+    private int pendingBrightness = BrightnessState.DEFAULT;
+    private boolean brightnessDirty = false;
+
+    private boolean pendingDarknessOverworld = BrightnessState.isOverworldDark();
+    private boolean darknessOverworldDirty = false;
+
+    private boolean pendingDarknessMoonPhases = BrightnessState.isMoonPhasesEnabled();
+    private boolean darknessMoonPhasesDirty = false;
+
+    private boolean pendingDarknessNether = BrightnessState.isNetherDark();
+    private boolean darknessNetherDirty = false;
+
+    private boolean pendingDarknessEnd = BrightnessState.isEndDark();
+    private boolean darknessEndDirty = false;
+
+    private boolean pendingDarknessOther = BrightnessState.isOtherDark();
+    private boolean darknessOtherDirty = false;
 
     private boolean pendingTerrainFog = FogState.isTerrainFogEnabled();
     private boolean terrainFogDirty = false;
@@ -218,6 +243,9 @@ public final class ScreenModeStorage {
     private boolean pendingHeldItemName = HudState.isHeldItemNameEnabled();
     private boolean heldItemNameDirty = false;
 
+    private boolean pendingTransparentChat = HudState.isChatTransparent();
+    private boolean transparentChatDirty = false;
+
     private boolean pendingFastLanguageReload = LanguageState.isFastReloadEnabled();
     private boolean fastLanguageReloadDirty = false;
 
@@ -325,6 +353,24 @@ public final class ScreenModeStorage {
         this.fpsOverlayGpuDirty = true;
     }
 
+    public int getFpsOverlayMargin() {
+        return FpsOverlayState.getMargin();
+    }
+
+    public void setFpsOverlayMargin(int value) {
+        this.pendingFpsOverlayMargin = value;
+        this.fpsOverlayMarginDirty = true;
+    }
+
+    public boolean getFpsOverlayBackground() {
+        return FpsOverlayState.isBackgroundEnabled();
+    }
+
+    public void setFpsOverlayBackground(boolean enabled) {
+        this.pendingFpsOverlayBackground = enabled;
+        this.fpsOverlayBackgroundDirty = true;
+    }
+
     /** In slider positions: see UnfocusedFpsState.OFF_SLOT. */
     public int getUnfocusedFpsLimit() {
         return UnfocusedFpsState.toSlot(UnfocusedFpsState.getLimit());
@@ -389,6 +435,60 @@ public final class ScreenModeStorage {
     public void setIdleFpsSecondLimit(int limit) {
         this.pendingIdleFpsSecondLimit = limit;
         this.idleFpsSecondLimitDirty = true;
+    }
+
+    public int getBrightness() {
+        return BrightnessState.getLevel();
+    }
+
+    public void setBrightness(int value) {
+        this.pendingBrightness = value;
+        this.brightnessDirty = true;
+    }
+
+    public boolean getDarknessOverworld() {
+        return BrightnessState.isOverworldDark();
+    }
+
+    public void setDarknessOverworld(boolean enabled) {
+        this.pendingDarknessOverworld = enabled;
+        this.darknessOverworldDirty = true;
+    }
+
+    public boolean getDarknessMoonPhases() {
+        return BrightnessState.isMoonPhasesEnabled();
+    }
+
+    public void setDarknessMoonPhases(boolean enabled) {
+        this.pendingDarknessMoonPhases = enabled;
+        this.darknessMoonPhasesDirty = true;
+    }
+
+    public boolean getDarknessNether() {
+        return BrightnessState.isNetherDark();
+    }
+
+    public void setDarknessNether(boolean enabled) {
+        this.pendingDarknessNether = enabled;
+        this.darknessNetherDirty = true;
+    }
+
+    public boolean getDarknessEnd() {
+        return BrightnessState.isEndDark();
+    }
+
+    public void setDarknessEnd(boolean enabled) {
+        this.pendingDarknessEnd = enabled;
+        this.darknessEndDirty = true;
+    }
+
+    public boolean getDarknessOther() {
+        return BrightnessState.isOtherDark();
+    }
+
+    public void setDarknessOther(boolean enabled) {
+        this.pendingDarknessOther = enabled;
+        this.darknessOtherDirty = true;
     }
 
     public boolean getTerrainFog() {
@@ -681,6 +781,15 @@ public final class ScreenModeStorage {
         this.heldItemNameDirty = true;
     }
 
+    public boolean getTransparentChat() {
+        return HudState.isChatTransparent();
+    }
+
+    public void setTransparentChat(boolean transparent) {
+        this.pendingTransparentChat = transparent;
+        this.transparentChatDirty = true;
+    }
+
     public boolean getFastLanguageReload() {
         return LanguageState.isFastReloadEnabled();
     }
@@ -939,6 +1048,16 @@ public final class ScreenModeStorage {
             this.fpsOverlayGpuDirty = false;
         }
 
+        if (this.fpsOverlayMarginDirty) {
+            FpsOverlayState.setMargin(this.pendingFpsOverlayMargin);
+            this.fpsOverlayMarginDirty = false;
+        }
+
+        if (this.fpsOverlayBackgroundDirty) {
+            FpsOverlayState.setBackgroundEnabled(this.pendingFpsOverlayBackground);
+            this.fpsOverlayBackgroundDirty = false;
+        }
+
         if (this.unfocusedFpsLimitDirty) {
             UnfocusedFpsState.setLimit(UnfocusedFpsState.fromSlot(this.pendingUnfocusedFpsLimit));
             this.unfocusedFpsLimitDirty = false;
@@ -973,6 +1092,36 @@ public final class ScreenModeStorage {
         if (this.idleFpsSecondLimitDirty) {
             IdleFpsState.setSecondLimit(this.pendingIdleFpsSecondLimit);
             this.idleFpsSecondLimitDirty = false;
+        }
+
+        if (this.brightnessDirty) {
+            BrightnessState.setLevel(this.pendingBrightness);
+            this.brightnessDirty = false;
+        }
+
+        if (this.darknessOverworldDirty) {
+            BrightnessState.setOverworldDark(this.pendingDarknessOverworld);
+            this.darknessOverworldDirty = false;
+        }
+
+        if (this.darknessMoonPhasesDirty) {
+            BrightnessState.setMoonPhasesEnabled(this.pendingDarknessMoonPhases);
+            this.darknessMoonPhasesDirty = false;
+        }
+
+        if (this.darknessNetherDirty) {
+            BrightnessState.setNetherDark(this.pendingDarknessNether);
+            this.darknessNetherDirty = false;
+        }
+
+        if (this.darknessEndDirty) {
+            BrightnessState.setEndDark(this.pendingDarknessEnd);
+            this.darknessEndDirty = false;
+        }
+
+        if (this.darknessOtherDirty) {
+            BrightnessState.setOtherDark(this.pendingDarknessOther);
+            this.darknessOtherDirty = false;
         }
 
         if (this.terrainFogDirty) {
@@ -1166,6 +1315,11 @@ public final class ScreenModeStorage {
         if (this.heldItemNameDirty) {
             HudState.setHeldItemNameEnabled(this.pendingHeldItemName);
             this.heldItemNameDirty = false;
+        }
+
+        if (this.transparentChatDirty) {
+            HudState.setChatTransparent(this.pendingTransparentChat);
+            this.transparentChatDirty = false;
         }
 
         if (this.fastLanguageReloadDirty) {

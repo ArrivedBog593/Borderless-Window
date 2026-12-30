@@ -5,17 +5,20 @@ import com.github.arrivedbog593.borderlesswindow.camera.DistortionState;
 import com.github.arrivedbog593.borderlesswindow.camera.FovState;
 import com.github.arrivedbog593.borderlesswindow.camera.ZoomMode;
 import com.github.arrivedbog593.borderlesswindow.camera.ZoomState;
+import com.github.arrivedbog593.borderlesswindow.config.AlwaysDrawnScreen;
 import com.github.arrivedbog593.borderlesswindow.distance.DistanceCategory;
 import com.github.arrivedbog593.borderlesswindow.distance.DistanceState;
 import com.github.arrivedbog593.borderlesswindow.enchantment.EnchantmentLevelStyle;
 import com.github.arrivedbog593.borderlesswindow.fps.FpsOverlayMode;
 import com.github.arrivedbog593.borderlesswindow.fps.FpsOverlayPosition;
+import com.github.arrivedbog593.borderlesswindow.fps.FpsOverlayState;
 import com.github.arrivedbog593.borderlesswindow.fps.IdleFpsState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedFpsState;
 import com.github.arrivedbog593.borderlesswindow.fps.UnfocusedVolumeState;
 import com.github.arrivedbog593.borderlesswindow.general.F11Mode;
 import com.github.arrivedbog593.borderlesswindow.general.ScreenMode;
 import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
+import com.github.arrivedbog593.borderlesswindow.visual.BrightnessState;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
@@ -26,6 +29,7 @@ import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
 import net.minecraft.client.InactivityFpsLimit;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -48,18 +52,19 @@ import net.minecraft.resources.Identifier;
  * - Enchantments: numerals | glint speed and strength.
  * - FPS & Background: FPS overlay | background (unfocused FPS cap, two-stage idle
  *   FPS cap, rendering while minimized, unfocused volume).
- * - Visual Effects: fog | cloud height | sky and weather | screen
+ * - Visual Effects: brightness | fog | cloud height | sky and weather | screen
  *   overlays | status effects | nametags. What is drawn over or around
  *   the world.
  * - Camera: bobbing | FOV | distortion | zoom. How the view itself moves
  *   and is shaped.
- * - Distances: entities | block entities | particles, each a General
+ * - Distances: always drawn | entities | block entities | particles, each a General
  *   slider followed by its categories (DistanceCategory).
  * A new feature should become a named group on one of these pages; it only
  * earns a page of its own if it brings several options with it.
  * <p>
- * The Screen Mode option itself lives on Sodium's General page, since it
- * REPLACES Sodium's fullscreen selector (registerOptionReplacement).
+ * Two options live on Sodium's General page instead, since they REPLACE
+ * Sodium's own (registerOptionReplacement): Screen Mode, its fullscreen
+ * selector, and Brightness, its slider of the same name.
  * <p>
  * The cloud TYPE (Off/Fast/Fancy) is deliberately NOT offered here: that
  * option already exists as vanilla's cloudStatus, shown by Sodium on its
@@ -71,7 +76,8 @@ import net.minecraft.resources.Identifier;
  * - The ID of its fullscreen option is "sodium:general.fullscreen_mode"
  *   (an Off/Exclusive/Borderless selector, since Sodium's 26.1 builds,
  *   0.8.12 included; up to its 1.21.11 builds it was the
- *   "sodium:general.fullscreen" checkbox).
+ *   "sodium:general.fullscreen" checkbox), and that of its brightness
+ *   "sodium:general.gamma".
  * - Replacements are matched by exact ID in Config.java, so a wrong ID
  *   silently does nothing.
  * - IntegerOptionBuilder exposes setRange(min,max,step) and
@@ -126,6 +132,14 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
                                         .setStorageHandler(this.storage::flush)
                                         .setBinding(this.storage::setHeldItemName, this.storage::getHeldItemName)
                                         .setDefaultValue(true)
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:transparent_chat"))
+                                        .setName(Component.translatable("borderlesswindow.options.transparent_chat.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.transparent_chat.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setTransparentChat, this.storage::getTransparentChat)
+                                        .setDefaultValue(false)
                                 )
                         )
                         // Notifications: one toggle per kind of toast. See
@@ -357,6 +371,34 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
                                                         FpsOverlayMode.class) != FpsOverlayMode.OFF,
                                                 Identifier.parse("borderlesswindow:fps_overlay_mode"))
                                 )
+                                .addOption(builder.createIntegerOption(
+                                                Identifier.parse("borderlesswindow:fps_overlay_margin"))
+                                        .setName(Component.translatable("borderlesswindow.options.fps_overlay_margin.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.fps_overlay_margin.tooltip"))
+                                        .setRange(FpsOverlayState.MIN_MARGIN, FpsOverlayState.MAX_MARGIN, 1)
+                                        .setValueFormatter(value -> Component.translatable("borderlesswindow.options.fps_overlay_margin.value", value))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setFpsOverlayMargin, this.storage::getFpsOverlayMargin)
+                                        .setDefaultValue(FpsOverlayState.DEFAULT_MARGIN)
+                                        .setEnabledProvider(
+                                                state -> state.readEnumOption(
+                                                        Identifier.parse("borderlesswindow:fps_overlay_mode"),
+                                                        FpsOverlayMode.class) != FpsOverlayMode.OFF,
+                                                Identifier.parse("borderlesswindow:fps_overlay_mode"))
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:fps_overlay_background"))
+                                        .setName(Component.translatable("borderlesswindow.options.fps_overlay_background.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.fps_overlay_background.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setFpsOverlayBackground, this.storage::getFpsOverlayBackground)
+                                        .setDefaultValue(false)
+                                        .setEnabledProvider(
+                                                state -> state.readEnumOption(
+                                                        Identifier.parse("borderlesswindow:fps_overlay_mode"),
+                                                        FpsOverlayMode.class) != FpsOverlayMode.OFF,
+                                                Identifier.parse("borderlesswindow:fps_overlay_mode"))
+                                )
                         )
                         // Background. Vanilla 1.21.2+ covers the caps and
                         // the minimized behavior; see UnfocusedFpsState.
@@ -468,6 +510,72 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
                 // screen overlays.
                 .addPage(builder.createOptionPage()
                         .setName(Component.translatable("borderlesswindow.options.sodium.pages.visuals"))
+                        // Brightness: where its darker side applies. The slider
+                        // itself replaces Sodium's, on its General page. See
+                        // BrightnessState.
+                        .addOptionGroup(builder.createOptionGroup()
+                                .setName(Component.translatable("config.borderlesswindow.section.brightness"))
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:darkness_overworld"))
+                                        .setName(Component.translatable("borderlesswindow.options.darkness_overworld.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.darkness_overworld.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setDarknessOverworld, this.storage::getDarknessOverworld)
+                                        .setDefaultValue(true)
+                                        .setEnabledProvider(
+                                                state -> state.readIntOption(
+                                                        Identifier.parse("borderlesswindow:brightness")) < BrightnessState.VANILLA_MIN,
+                                                Identifier.parse("borderlesswindow:brightness"))
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:darkness_moon_phases"))
+                                        .setName(Component.translatable("borderlesswindow.options.darkness_moon_phases.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.darkness_moon_phases.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setDarknessMoonPhases, this.storage::getDarknessMoonPhases)
+                                        .setDefaultValue(true)
+                                        .setEnabledProvider(
+                                                state -> state.readIntOption(
+                                                        Identifier.parse("borderlesswindow:brightness")) < BrightnessState.VANILLA_MIN,
+                                                Identifier.parse("borderlesswindow:brightness"))
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:darkness_nether"))
+                                        .setName(Component.translatable("borderlesswindow.options.darkness_nether.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.darkness_nether.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setDarknessNether, this.storage::getDarknessNether)
+                                        .setDefaultValue(false)
+                                        .setEnabledProvider(
+                                                state -> state.readIntOption(
+                                                        Identifier.parse("borderlesswindow:brightness")) < BrightnessState.VANILLA_MIN,
+                                                Identifier.parse("borderlesswindow:brightness"))
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:darkness_end"))
+                                        .setName(Component.translatable("borderlesswindow.options.darkness_end.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.darkness_end.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setDarknessEnd, this.storage::getDarknessEnd)
+                                        .setDefaultValue(false)
+                                        .setEnabledProvider(
+                                                state -> state.readIntOption(
+                                                        Identifier.parse("borderlesswindow:brightness")) < BrightnessState.VANILLA_MIN,
+                                                Identifier.parse("borderlesswindow:brightness"))
+                                )
+                                .addOption(builder.createBooleanOption(
+                                                Identifier.parse("borderlesswindow:darkness_other"))
+                                        .setName(Component.translatable("borderlesswindow.options.darkness_other.name"))
+                                        .setTooltip(Component.translatable("borderlesswindow.options.darkness_other.tooltip"))
+                                        .setStorageHandler(this.storage::flush)
+                                        .setBinding(this.storage::setDarknessOther, this.storage::getDarknessOther)
+                                        .setDefaultValue(false)
+                                        .setEnabledProvider(
+                                                state -> state.readIntOption(
+                                                        Identifier.parse("borderlesswindow:brightness")) < BrightnessState.VANILLA_MIN,
+                                                Identifier.parse("borderlesswindow:brightness"))
+                                )
+                        )
                         // Fog: the four per-type toggles.
                         .addOptionGroup(builder.createOptionGroup()
                                 .setName(Component.translatable("config.borderlesswindow.section.fog"))
@@ -941,6 +1049,19 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
                 // page because none of its options fits the others'
                 // themes. Built from DistanceCategory, see distancesPage().
                 .addPage(this.distancesPage(builder))
+                // Minecraft's Brightness, longer at both ends. See BrightnessState.
+                .registerOptionReplacement(
+                        Identifier.parse("sodium:general.gamma"),
+                        builder.createIntegerOption(
+                                        Identifier.parse("borderlesswindow:brightness"))
+                                .setName(Component.translatable("options.gamma"))
+                                .setTooltip(Component.translatable("borderlesswindow.options.brightness.tooltip"))
+                                .setRange(BrightnessState.MIN, BrightnessState.MAX, BrightnessState.STEP)
+                                .setValueFormatter(BrightnessState::format)
+                                .setStorageHandler(this.storage::flush)
+                                .setBinding(this.storage::setBrightness, this.storage::getBrightness)
+                                .setDefaultValue(BrightnessState.DEFAULT)
+                )
                 .registerOptionReplacement(
                         Identifier.parse("sodium:general.fullscreen_mode"),
                         builder.createEnumOption(
@@ -1007,6 +1128,16 @@ public class ScreenModeConfigEntryPoint implements ConfigEntryPoint {
     private OptionPageBuilder distancesPage(ConfigBuilder builder) {
         return builder.createOptionPage()
                 .setName(Component.translatable("borderlesswindow.options.sodium.pages.distances"))
+                // What no slider below hides, on a screen of its own: Sodium
+                // has no text options. See AlwaysDrawnList.
+                .addOptionGroup(builder.createOptionGroup()
+                        .setName(Component.translatable("config.borderlesswindow.section.always_drawn"))
+                        .addOption(builder.createExternalButtonOption(
+                                        Identifier.parse("borderlesswindow:always_drawn"))
+                                .setName(Component.translatable("borderlesswindow.options.always_drawn.name"))
+                                .setTooltip(Component.translatable("borderlesswindow.options.always_drawn.tooltip"))
+                                .setScreenConsumer(parent ->
+                                        Minecraft.getInstance().setScreen(new AlwaysDrawnScreen(parent)))))
                 .addOptionGroup(this.distanceGroup(builder, DistanceCategory.ENTITIES,
                         "config.borderlesswindow.section.entities"))
                 .addOptionGroup(this.distanceGroup(builder, DistanceCategory.BLOCK_ENTITIES,

@@ -23,6 +23,7 @@ import com.github.arrivedbog593.borderlesswindow.general.HudState;
 import com.github.arrivedbog593.borderlesswindow.general.LanguageState;
 import com.github.arrivedbog593.borderlesswindow.general.ToastState;
 import com.github.arrivedbog593.borderlesswindow.visual.BeaconBeamMode;
+import com.github.arrivedbog593.borderlesswindow.visual.BrightnessState;
 import com.github.arrivedbog593.borderlesswindow.visual.CloudState;
 import com.github.arrivedbog593.borderlesswindow.visual.FogState;
 import com.github.arrivedbog593.borderlesswindow.visual.NametagMode;
@@ -31,6 +32,7 @@ import com.github.arrivedbog593.borderlesswindow.visual.NightVisionMode;
 import com.github.arrivedbog593.borderlesswindow.visual.ScreenEffectState;
 import com.github.arrivedbog593.borderlesswindow.visual.SkyState;
 import com.github.arrivedbog593.borderlesswindow.visual.StatusEffectState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -40,6 +42,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -51,9 +54,9 @@ import java.util.function.Consumer;
  * Options live inside a scrollable BorderlessOptionsList grouped by
  * feature, in the order of the Sodium integration's pages and groups:
  * General ("Window", "HUD", "Notifications"), Enchantments ("Interface"), FPS &amp; Background ("FPS Overlay",
- * "Background"), Visual Effects ("Fog",
+ * "Background"), Visual Effects ("Brightness", "Fog",
  * "Clouds", "Sky and Weather", "Screen Overlays", "Status Effects", "Nametags"), Camera ("Bobbing", "Field of View",
- * "Distortion", "Zoom") and Distances ("Entities", "Block Entities",
+ * "Distortion", "Zoom") and Distances ("Always Drawn", "Entities", "Block Entities",
  * "Particles"); the headers share their keys with the names of the Sodium
  * groups, and the unnamed first group of a page takes the page's name. Two columns per row, like vanilla's
  * Video Settings (see BorderlessOptionsList). The list scrolls, so
@@ -138,22 +141,25 @@ public class BorderlessConfigScreen extends Screen {
                                 Component.translatable("borderlesswindow.options.held_item_name.name"),
                                 (button, value) -> HudState.setHeldItemNameEnabled(value)));
 
+        list.addOption(toggle("transparent_chat",
+                HudState.isChatTransparent(), HudState::setChatTransparent));
+
         // --- Notifications --------------------------------------------
         // One toggle per kind of toast; see ToastState for which system
         // notices can be hidden and which always show.
         list.addHeader(Component.translatable("config.borderlesswindow.section.notifications"));
 
-        list.addOption(toastToggle("toast_advancements",
+        list.addOption(toggle("toast_advancements",
                 ToastState.isAdvancementsEnabled(), ToastState::setAdvancementsEnabled));
-        list.addOption(toastToggle("toast_recipes",
+        list.addOption(toggle("toast_recipes",
                 ToastState.isRecipesEnabled(), ToastState::setRecipesEnabled));
-        list.addOption(toastToggle("toast_tutorial",
+        list.addOption(toggle("toast_tutorial",
                 ToastState.isTutorialEnabled(), ToastState::setTutorialEnabled));
-        list.addOption(toastToggle("toast_narrator",
+        list.addOption(toggle("toast_narrator",
                 ToastState.isNarratorEnabled(), ToastState::setNarratorEnabled));
-        list.addOption(toastToggle("toast_unverified_chat",
+        list.addOption(toggle("toast_unverified_chat",
                 ToastState.isUnverifiedChatEnabled(), ToastState::setUnverifiedChatEnabled));
-        list.addOption(toastToggle("toast_pack_download",
+        list.addOption(toggle("toast_pack_download",
                 ToastState.isPackDownloadEnabled(), ToastState::setPackDownloadEnabled));
 
         // --- Menus ----------------------------------------------------
@@ -194,11 +200,11 @@ public class BorderlessConfigScreen extends Screen {
         // --- FPS overlay --------------------------------------------
         list.addHeader(Component.translatable("config.borderlesswindow.section.fps"));
 
-        // Position (screen corner), Memory and GPU are built first so the
+        // Position, Memory, GPU, Margin and Background are built first so the
         // mode button below can grey them out live while the overlay is
         // off, matching setEnabledProvider on the Sodium side. Added AFTER
-        // the mode button: Mode / Position, then Memory / GPU on the next
-        // row.
+        // the mode button: Mode / Position, then Memory / GPU and
+        // Margin / Background on the next rows.
         CycleButton<FpsOverlayPosition> fpsPositionButton =
                 CycleButton.builder((FpsOverlayPosition position) ->
                                 Component.translatable(position.getTranslationKey()),
@@ -226,10 +232,28 @@ public class BorderlessConfigScreen extends Screen {
                                 Component.translatable("borderlesswindow.options.fps_overlay_gpu.name"),
                                 (button, value) -> FpsOverlayState.setGpuEnabled(value));
 
+        IntOptionSlider fpsMarginSlider = new IntOptionSlider(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                "borderlesswindow.options.fps_overlay_margin.name",
+                FpsOverlayState.MIN_MARGIN, FpsOverlayState.MAX_MARGIN, 1,
+                value -> Component.translatable("borderlesswindow.options.fps_overlay_margin.value", value),
+                FpsOverlayState::getMargin, FpsOverlayState::applyMargin,
+                FpsOverlayState::persist);
+        fpsMarginSlider.setTooltip(Tooltip.create(
+                Component.translatable("borderlesswindow.options.fps_overlay_margin.tooltip")));
+        CycleButton<Boolean> fpsBackgroundButton =
+                CycleButton.onOffBuilder(FpsOverlayState.isBackgroundEnabled())
+                        .withTooltip(value -> Tooltip.create(
+                                Component.translatable("borderlesswindow.options.fps_overlay_background.tooltip")))
+                        .create(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                                Component.translatable("borderlesswindow.options.fps_overlay_background.name"),
+                                (button, value) -> FpsOverlayState.setBackgroundEnabled(value));
+
         boolean fpsOverlayOn = FpsOverlayState.getMode() != FpsOverlayMode.OFF;
         fpsPositionButton.active = fpsOverlayOn;
         fpsMemoryButton.active = fpsOverlayOn;
         fpsGpuButton.active = fpsOverlayOn;
+        fpsMarginSlider.active = fpsOverlayOn;
+        fpsBackgroundButton.active = fpsOverlayOn;
 
         // Overlay mode (Off / Simple / Extended). Applies instantly: the
         // overlay reads FpsOverlayState every frame.
@@ -248,10 +272,14 @@ public class BorderlessConfigScreen extends Screen {
                                     fpsPositionButton.active = on;
                                     fpsMemoryButton.active = on;
                                     fpsGpuButton.active = on;
+                                    fpsMarginSlider.active = on;
+                                    fpsBackgroundButton.active = on;
                                 }));
         list.addOption(fpsPositionButton);
         list.addOption(fpsMemoryButton);
         list.addOption(fpsGpuButton);
+        list.addOption(fpsMarginSlider);
+        list.addOption(fpsBackgroundButton);
 
         // --- Background -----------------------------------------------
         // What changes while the game is not in front.
@@ -358,6 +386,41 @@ public class BorderlessConfigScreen extends Screen {
         unfocusedVolumeSlider.setTooltip(Tooltip.create(
                 Component.translatable("borderlesswindow.options.unfocused_volume.tooltip")));
         list.addOption(unfocusedVolumeSlider);
+
+        // --- Brightness -----------------------------------------------
+        // Minecraft's own slider, longer at both ends. See BrightnessState.
+        list.addHeader(Component.translatable("config.borderlesswindow.section.brightness"));
+
+        // Built first so the slider can grey them out live: they only
+        // concern its darker side.
+        List<CycleButton<Boolean>> darknessButtons = List.of(
+                toggle("darkness_overworld",
+                        BrightnessState.isOverworldDark(), BrightnessState::setOverworldDark),
+                toggle("darkness_moon_phases",
+                        BrightnessState.isMoonPhasesEnabled(), BrightnessState::setMoonPhasesEnabled),
+                toggle("darkness_nether",
+                        BrightnessState.isNetherDark(), BrightnessState::setNetherDark),
+                toggle("darkness_end",
+                        BrightnessState.isEndDark(), BrightnessState::setEndDark),
+                toggle("darkness_other",
+                        BrightnessState.isOtherDark(), BrightnessState::setOtherDark));
+        Runnable updateDarknessButtons = () -> darknessButtons.forEach(
+                button -> button.active = BrightnessState.getLevel() < BrightnessState.VANILLA_MIN);
+        updateDarknessButtons.run();
+
+        IntOptionSlider brightnessSlider = new IntOptionSlider(0, 0, OPTION_WIDTH, OPTION_HEIGHT,
+                "options.gamma",
+                BrightnessState.MIN, BrightnessState.MAX, BrightnessState.STEP,
+                BrightnessState::format, BrightnessState::getLevel,
+                value -> {
+                    BrightnessState.applyLevel(value);
+                    updateDarknessButtons.run();
+                },
+                BrightnessState::persist);
+        brightnessSlider.setTooltip(Tooltip.create(
+                Component.translatable("borderlesswindow.options.brightness.tooltip")));
+        list.addBigOption(brightnessSlider);
+        darknessButtons.forEach(list::addOption);
 
         // --- Fog -----------------------------------------------------
         list.addHeader(Component.translatable("config.borderlesswindow.section.fog"));
@@ -760,6 +823,16 @@ public class BorderlessConfigScreen extends Screen {
                                 (button, value) -> ZoomState.setHideHudEnabled(value)));
 
         // --- Distances ------------------------------------------------
+        // What no slider below hides. See AlwaysDrawnList.
+        list.addHeader(Component.translatable("config.borderlesswindow.section.always_drawn"));
+        list.addBigOption(
+                Button.builder(Component.translatable("borderlesswindow.options.always_drawn.name"),
+                                _ -> Minecraft.getInstance().setScreen(new AlwaysDrawnScreen(this)))
+                        .tooltip(Tooltip.create(
+                                Component.translatable("borderlesswindow.options.always_drawn.tooltip")))
+                        .bounds(0, 0, OPTION_WIDTH, OPTION_HEIGHT)
+                        .build());
+
         // One section per General slider (entities, block entities,
         // particles), the General one on a row of its own and its
         // categories paired below it. "Default" (leftmost) on a General
@@ -773,18 +846,18 @@ public class BorderlessConfigScreen extends Screen {
         this.addRenderableWidget(list);
 
         this.addRenderableWidget(
-                Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
+                Button.builder(CommonComponents.GUI_DONE, _ -> this.onClose())
                         .bounds(this.width / 2 - DONE_WIDTH / 2, this.height - 26,
                                 DONE_WIDTH, DONE_HEIGHT)
                         .build());
     }
 
     /**
-     * An On/Off button for one notification toggle. Its name and tooltip
+     * An On/Off button for a plain toggle. Its name and tooltip
      * come from borderlesswindow.options.&lt;option&gt;.name / .tooltip, the
      * same keys the Sodium page uses.
      */
-    private static CycleButton<Boolean> toastToggle(String option, boolean initial,
+    private static CycleButton<Boolean> toggle(String option, boolean initial,
                                                     Consumer<Boolean> setter) {
         return CycleButton.onOffBuilder(initial)
                 .withTooltip(value -> Tooltip.create(
@@ -809,6 +882,8 @@ public class BorderlessConfigScreen extends Screen {
         // live state either way. Batched: one write, not one per holder.
         BorderlessConfigFile.batch(() -> {
             CloudState.persist();
+            BrightnessState.persist();
+            FpsOverlayState.persist();
             FogState.persist();
             ScreenEffectState.persist();
             DistortionState.persist();
