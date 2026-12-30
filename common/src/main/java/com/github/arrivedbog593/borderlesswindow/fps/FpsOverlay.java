@@ -70,8 +70,11 @@ public final class FpsOverlay {
     /** Don't show min / avg / max until the window has this many samples. */
     private static final int MIN_SAMPLES = 2;
 
-    private static final int MARGIN = 4;
     private static final int TEXT_COLOR = 0xFFFFFFFF;
+
+    /** The color F3 puts behind its own lines. */
+    private static final int BACKGROUND_COLOR = 0x90505050;
+    private static final int BACKGROUND_PADDING = 2;
 
     private record FpsSample(long timestampNanos, int fps) {
     }
@@ -146,14 +149,14 @@ public final class FpsOverlay {
         // "Mem 45% 1840/4096 MiB - GPU 35%", or null when both are off.
         Component statsLine = getStatsLine(minecraft);
 
-        // The FPS line sits in the corner and the stats line next to it,
-        // away from the edge: below it in a top corner, above it in a
-        // bottom one.
+        // The FPS line sits by the edge and the stats line next to it, away
+        // from the edge: below it at the top, above it at the bottom.
         FpsOverlayPosition position = FpsOverlayState.getPosition();
+        int margin = FpsOverlayState.getMargin();
         int step = font.lineHeight + LINE_SPACING;
         int y = position.isTop()
-                ? MARGIN
-                : guiGraphics.guiHeight() - MARGIN - font.lineHeight;
+                ? margin
+                : guiGraphics.guiHeight() - margin - font.lineHeight;
         drawLine(guiGraphics, font, line, position, y);
         if (statsLine != null) {
             drawLine(guiGraphics, font, statsLine, position, position.isTop() ? y + step : y - step);
@@ -162,9 +165,17 @@ public final class FpsOverlay {
 
     private static void drawLine(GuiGraphics guiGraphics, Font font, Component line,
                                  FpsOverlayPosition position, int y) {
-        int x = position.isLeft()
-                ? MARGIN
-                : guiGraphics.guiWidth() - MARGIN - font.width(line);
+        int margin = FpsOverlayState.getMargin();
+        int width = font.width(line);
+        int free = guiGraphics.guiWidth() - 2 * margin - width;
+        int x = margin + Math.round(free * position.getHorizontal());
+        if (FpsOverlayState.isBackgroundEnabled()) {
+            // As tall as the step between lines, so two of them neither
+            // overlap nor leave a gap.
+            guiGraphics.fill(x - BACKGROUND_PADDING, y - 1,
+                    x + width + BACKGROUND_PADDING, y - 1 + font.lineHeight + LINE_SPACING,
+                    BACKGROUND_COLOR);
+        }
         guiGraphics.drawString(font, line, x, y, TEXT_COLOR, true);
     }
 
